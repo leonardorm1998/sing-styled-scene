@@ -5,10 +5,12 @@ import { SongCard } from "@/components/SongCard";
 import { KaraokePlayer } from "@/components/KaraokePlayer";
 import { Input } from "@/components/ui/input";
 import { Search, Mic2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
-  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+  const [queue, setQueue] = useState<Song[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
 
   const filteredSongs = mockSongs.filter(
     (song) =>
@@ -16,12 +18,37 @@ const Index = () => {
       song.artist.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const addToQueue = (song: Song) => {
+    setQueue((prev) => [...prev, song]);
+    toast({
+      title: "Música adicionada à fila",
+      description: `${song.title} - ${song.artist}`,
+    });
+  };
+
+  const removeFromQueue = (index: number) => {
+    setQueue((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const playNext = () => {
+    if (queue.length > 1) {
+      setQueue((prev) => prev.slice(1));
+    } else {
+      setQueue([]);
+    }
+  };
+
+  const currentSong = queue.length > 0 ? queue[0] : null;
+
   return (
     <div className="min-h-screen bg-background">
-      {selectedSong ? (
+      {currentSong ? (
         <KaraokePlayer
-          song={selectedSong}
-          onClose={() => setSelectedSong(null)}
+          song={currentSong}
+          queue={queue.slice(1)}
+          onClose={() => setQueue([])}
+          onNext={playNext}
+          onRemoveFromQueue={removeFromQueue}
         />
       ) : (
         <>
@@ -67,7 +94,7 @@ const Index = () => {
                   <SongCard
                     key={song.id}
                     song={song}
-                    onSelect={setSelectedSong}
+                    onSelect={addToQueue}
                   />
                 ))}
               </div>
