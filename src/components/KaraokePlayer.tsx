@@ -151,20 +151,21 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
 
   return (
     <div className="fixed inset-0 z-50 bg-background flex">
-      {/* Video Background (if available) */}
-      {song.videoUrl && (
-        <video
-          ref={videoRef}
-          src={song.videoUrl}
-          className="fixed inset-0 w-full h-full object-cover"
-          crossOrigin="anonymous"
-        >
-          <track kind="subtitles" />
-        </video>
-      )}
-
       {/* Main Player Area */}
-      <div className="relative flex-1 flex flex-col z-10">
+      <div className="relative flex-1 flex flex-col">
+        {/* Video Background (if available) */}
+        {song.videoUrl && (
+          <video
+            ref={videoRef}
+            src={song.videoUrl}
+            className="absolute inset-0 w-full h-full object-cover"
+            crossOrigin="anonymous"
+          >
+            <track kind="subtitles" />
+          </video>
+        )}
+
+        <div className="relative z-10 flex-1 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
@@ -237,20 +238,11 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
           </div>
         </div>
 
-        {/* Lyrics Display */}
-        <div className="flex-1 flex items-center justify-center px-8 py-12 overflow-hidden">
-          <div className="w-full max-w-4xl space-y-8">
-            {song.videoUrl && song.lyrics.length === 0 ? (
-              <div className="text-center">
-                <p className="font-display text-4xl md:text-5xl text-muted-foreground">
-                  Legendas embutidas no vídeo
-                </p>
-                <p className="text-muted-foreground mt-4">
-                  As letras serão exibidas automaticamente pelo player
-                </p>
-              </div>
-            ) : (
-              getLyricsToShow().map((line, index) => {
+        {/* Lyrics Display - Hidden for videos */}
+        {!song.videoUrl && (
+          <div className="flex-1 flex items-center justify-center px-8 py-12 overflow-hidden">
+            <div className="w-full max-w-4xl space-y-8">
+              {getLyricsToShow().map((line, index) => {
                 const globalIndex = song.lyrics.indexOf(line);
                 const isCurrent = globalIndex === currentLineIndex;
                 const isPast = globalIndex < currentLineIndex;
@@ -278,10 +270,10 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
                     </p>
                   </div>
                 );
-              })
-            )}
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Controls */}
         <div className="p-6 border-t border-border bg-card/50 backdrop-blur-sm">
@@ -328,11 +320,12 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       {/* Queue Sidebar */}
       {showQueue && (
-        <div className="w-80 border-l border-border bg-card/30 backdrop-blur-sm flex flex-col">
+        <div className="w-80 border-l border-border bg-card backdrop-blur-sm flex flex-col z-20">
           <div className="p-4 border-b border-border">
             <h3 className="font-display text-lg font-semibold flex items-center gap-2">
               <ListMusic className="w-5 h-5" />
