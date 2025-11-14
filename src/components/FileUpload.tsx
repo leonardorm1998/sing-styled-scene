@@ -33,11 +33,11 @@ declare global {
 }
 
 interface FileUploadProps {
-  onFilesLoaded: (songs: Song[]) => void;
+  onDirectorySelected: (dirHandle: FSFileSystemDirectoryHandle, fileNames: string[]) => void;
   fileCount?: number;
 }
 
-export const FileUpload = ({ onFilesLoaded, fileCount = 0 }: FileUploadProps) => {
+export const FileUpload = ({ onDirectorySelected, fileCount = 0 }: FileUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -62,9 +62,9 @@ export const FileUpload = ({ onFilesLoaded, fileCount = 0 }: FileUploadProps) =>
     restorePreviousDirectory();
   }, [isSupported]);
 
-  const loadSongsFromDirectory = async (dirHandle: FSFileSystemDirectoryHandle) => {
+  const listFilesInDirectory = async (dirHandle: FSFileSystemDirectoryHandle) => {
     setIsLoading(true);
-    const songs: Song[] = [];
+    const fileNames: string[] = [];
 
     try {
       // Request permission if needed
@@ -82,65 +82,24 @@ export const FileUpload = ({ onFilesLoaded, fileCount = 0 }: FileUploadProps) =>
         }
       }
 
-      // Iterate through all files in the directory
+      // Iterate through all files in the directory and collect .mp4 file names
       for await (const entry of dirHandle.values()) {
         if (entry.kind === 'file' && entry.name.endsWith('.mp4')) {
-          const fileHandle = entry as FSFileSystemFileHandle;
-          const file = await fileHandle.getFile();
-          const videoUrl = URL.createObjectURL(file);
-          
-          // Create a video element to get duration and generate thumbnail
-          const video = document.createElement("video");
-          video.preload = "metadata";
-          
-          await new Promise<void>((resolve) => {
-            video.onloadedmetadata = () => {
-              const duration = Math.floor(video.duration);
-              
-              // Generate thumbnail
-              video.currentTime = 1;
-              const canvas = document.createElement("canvas");
-              canvas.width = 400;
-              canvas.height = 400;
-              const ctx = canvas.getContext("2d");
-              
-              video.onseeked = () => {
-                if (ctx) {
-                  ctx.drawImage(video, 0, 0, 400, 400);
-                  const coverUrl = canvas.toDataURL();
-                  
-                  // Extract filename without extension
-                  const fileName = file.name.replace(/\.[^/.]+$/, "");
-                  
-                  songs.push({
-                    id: `folder-${Date.now()}-${songs.length}`,
-                    title: fileName,
-                    artist: "Arquivo Local",
-                    duration,
-                    coverUrl,
-                    videoUrl,
-                    lyrics: [],
-                  });
-                }
-                resolve();
-              };
-            };
-            video.src = videoUrl;
-          });
+          fileNames.push(entry.name);
         }
       }
 
-      onFilesLoaded(songs);
+      onDirectorySelected(dirHandle, fileNames);
       localStorage.setItem('musicDirectoryHandle', 'true');
       
       toast({
-        title: "Músicas carregadas",
-        description: `${songs.length} ${songs.length === 1 ? "música encontrada" : "músicas encontradas"}`,
+        title: "Pasta selecionada",
+        description: `${fileNames.length} ${fileNames.length === 1 ? "arquivo encontrado" : "arquivos encontrados"}`,
       });
     } catch (error) {
-      console.error('Error loading songs:', error);
+      console.error('Error listing files:', error);
       toast({
-        title: "Erro ao carregar músicas",
+        title: "Erro ao listar arquivos",
         description: "Ocorreu um erro ao acessar os arquivos",
         variant: "destructive",
       });
@@ -166,7 +125,7 @@ export const FileUpload = ({ onFilesLoaded, fileCount = 0 }: FileUploadProps) =>
       });
       
       setDirectoryHandle(dirHandle);
-      await loadSongsFromDirectory(dirHandle);
+      await listFilesInDirectory(dirHandle);
     } catch (error) {
       if ((error as Error).name !== 'AbortError') {
         console.error('Error selecting directory:', error);
@@ -181,7 +140,7 @@ export const FileUpload = ({ onFilesLoaded, fileCount = 0 }: FileUploadProps) =>
 
   const handleRefreshDirectory = async () => {
     if (directoryHandle) {
-      await loadSongsFromDirectory(directoryHandle);
+      await listFilesInDirectory(directoryHandle);
     }
   };
 
