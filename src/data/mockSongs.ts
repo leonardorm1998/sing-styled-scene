@@ -2,6 +2,19 @@ import { Song } from "@/types/song";
 
 export const mockSongs: Song[] = [
   {
+    id: "test-video",
+    title: "Teste de Vídeo",
+    artist: "Exemplo",
+    duration: 5,
+    coverUrl: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&h=400&fit=crop",
+    videoUrl: "/sample-video.mp4",
+    lyrics: [
+      { time: 0, text: "Este é um vídeo de teste" },
+      { time: 2, text: "Para demonstração do player" },
+      { time: 4, text: "Com vídeo .mp4" },
+    ],
+  },
+  {
     id: "1",
     title: "Bohemian Rhapsody",
     artist: "Queen",
