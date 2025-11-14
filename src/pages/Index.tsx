@@ -3,20 +3,45 @@ import { Song } from "@/types/song";
 import { mockSongs } from "@/data/mockSongs";
 import { SongCard } from "@/components/SongCard";
 import { KaraokePlayer } from "@/components/KaraokePlayer";
+import { FileUpload } from "@/components/FileUpload";
 import { Input } from "@/components/ui/input";
 import { Search, Mic2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const Index = () => {
   const [queue, setQueue] = useState<Song[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [uploadedSongs, setUploadedSongs] = useState<Song[]>([]);
   const { toast } = useToast();
 
-  const filteredSongs = mockSongs.filter(
+  const allSongs = [...uploadedSongs, ...mockSongs];
+
+  const filteredSongs = allSongs.filter(
     (song) =>
       song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       song.artist.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const filteredUploadedSongs = uploadedSongs.filter(
+    (song) =>
+      song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      song.artist.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredMockSongs = mockSongs.filter(
+    (song) =>
+      song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      song.artist.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleFilesLoaded = (songs: Song[]) => {
+    setUploadedSongs((prev) => [...prev, ...songs]);
+    toast({
+      title: "Músicas carregadas",
+      description: `${songs.length} ${songs.length === 1 ? "música adicionada" : "músicas adicionadas"}`,
+    });
+  };
 
   const addToQueue = (song: Song) => {
     setQueue((prev) => [...prev, song]);
@@ -49,7 +74,7 @@ const Index = () => {
           onClose={() => setQueue([])}
           onNext={playNext}
           onRemoveFromQueue={removeFromQueue}
-          availableSongs={mockSongs}
+          availableSongs={allSongs}
           onAddToQueue={addToQueue}
         />
       ) : (
@@ -81,38 +106,102 @@ const Index = () => {
 
           {/* Song Grid */}
           <main className="container mx-auto px-4 py-8">
-            <div className="mb-6">
-              <h2 className="font-display text-2xl font-semibold mb-2">
-                {searchQuery ? "Resultados da Busca" : "Músicas Disponíveis"}
-              </h2>
-              <p className="text-muted-foreground">
-                {filteredSongs.length} {filteredSongs.length === 1 ? "música encontrada" : "músicas encontradas"}
-              </p>
-            </div>
+            <Tabs defaultValue="all" className="w-full">
+              <TabsList className="mb-6">
+                <TabsTrigger value="all">
+                  Todas ({filteredSongs.length})
+                </TabsTrigger>
+                <TabsTrigger value="uploaded">
+                  Minhas Músicas ({filteredUploadedSongs.length})
+                </TabsTrigger>
+                <TabsTrigger value="examples">
+                  Exemplos ({filteredMockSongs.length})
+                </TabsTrigger>
+              </TabsList>
 
-            {filteredSongs.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {filteredSongs.map((song) => (
-                  <SongCard
-                    key={song.id}
-                    song={song}
-                    onSelect={addToQueue}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16">
-                <div className="w-24 h-24 rounded-full bg-muted mx-auto mb-4 flex items-center justify-center">
-                  <Search className="w-12 h-12 text-muted-foreground" />
-                </div>
-                <h3 className="font-display text-xl font-semibold mb-2">
-                  Nenhuma música encontrada
-                </h3>
-                <p className="text-muted-foreground">
-                  Tente buscar com outros termos
-                </p>
-              </div>
-            )}
+              <TabsContent value="all">
+                {filteredSongs.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {filteredSongs.map((song) => (
+                      <SongCard
+                        key={song.id}
+                        song={song}
+                        onSelect={addToQueue}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
+                    <div className="w-24 h-24 rounded-full bg-muted mx-auto mb-4 flex items-center justify-center">
+                      <Search className="w-12 h-12 text-muted-foreground" />
+                    </div>
+                    <h3 className="font-display text-xl font-semibold mb-2">
+                      Nenhuma música encontrada
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Tente buscar com outros termos
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="uploaded">
+                {uploadedSongs.length === 0 ? (
+                  <FileUpload onFilesLoaded={handleFilesLoaded} />
+                ) : filteredUploadedSongs.length > 0 ? (
+                  <div className="space-y-6">
+                    <FileUpload onFilesLoaded={handleFilesLoaded} />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                      {filteredUploadedSongs.map((song) => (
+                        <SongCard
+                          key={song.id}
+                          song={song}
+                          onSelect={addToQueue}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
+                    <div className="w-24 h-24 rounded-full bg-muted mx-auto mb-4 flex items-center justify-center">
+                      <Search className="w-12 h-12 text-muted-foreground" />
+                    </div>
+                    <h3 className="font-display text-xl font-semibold mb-2">
+                      Nenhuma música encontrada
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Tente buscar com outros termos
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="examples">
+                {filteredMockSongs.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {filteredMockSongs.map((song) => (
+                      <SongCard
+                        key={song.id}
+                        song={song}
+                        onSelect={addToQueue}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
+                    <div className="w-24 h-24 rounded-full bg-muted mx-auto mb-4 flex items-center justify-center">
+                      <Search className="w-12 h-12 text-muted-foreground" />
+                    </div>
+                    <h3 className="font-display text-xl font-semibold mb-2">
+                      Nenhuma música encontrada
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Tente buscar com outros termos
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
           </main>
         </>
       )}

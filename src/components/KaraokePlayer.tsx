@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Song } from "@/types/song";
 import { Button } from "@/components/ui/button";
 import { Play, Pause, SkipBack, X, SkipForward, Trash2, ListMusic, Plus, Search } from "lucide-react";
@@ -25,8 +25,56 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [showQueue, setShowQueue] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
 
+  // Sync video playback with state
   useEffect(() => {
+    if (!videoRef.current || !song.videoUrl) return;
+
+    if (isPlaying) {
+      videoRef.current.play();
+    } else {
+      videoRef.current.pause();
+    }
+  }, [isPlaying, song.videoUrl]);
+
+  // Update currentTime from video
+  useEffect(() => {
+    if (!videoRef.current || !song.videoUrl) return;
+
+    const handleTimeUpdate = () => {
+      if (videoRef.current) {
+        setCurrentTime(videoRef.current.currentTime);
+      }
+    };
+
+    const handleEnded = () => {
+      setIsPlaying(false);
+      if (queue.length > 0) {
+        setTimeout(() => {
+          onNext();
+          setCurrentTime(0);
+          setCurrentLineIndex(0);
+          setIsPlaying(true);
+        }, 1000);
+      }
+    };
+
+    videoRef.current.addEventListener("timeupdate", handleTimeUpdate);
+    videoRef.current.addEventListener("ended", handleEnded);
+
+    return () => {
+      if (videoRef.current) {
+        videoRef.current.removeEventListener("timeupdate", handleTimeUpdate);
+        videoRef.current.removeEventListener("ended", handleEnded);
+      }
+    };
+  }, [song.videoUrl, queue.length, onNext]);
+
+  // Fallback timer for songs without video
+  useEffect(() => {
+    if (song.videoUrl) return; // Skip if using video
+
     let interval: NodeJS.Timeout;
     
     if (isPlaying) {
@@ -51,7 +99,7 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
     }
 
     return () => clearInterval(interval);
-  }, [isPlaying, song.duration]);
+  }, [isPlaying, song.duration, song.videoUrl, queue.length, onNext]);
 
   useEffect(() => {
     const nextLineIndex = song.lyrics.findIndex(
@@ -73,6 +121,9 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
     setCurrentTime(0);
     setCurrentLineIndex(0);
     setIsPlaying(false);
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0;
+    }
   };
 
   const skipToNext = () => {
@@ -100,8 +151,20 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
 
   return (
     <div className="fixed inset-0 z-50 bg-background flex">
+      {/* Video Background (if available) */}
+      {song.videoUrl && (
+        <video
+          ref={videoRef}
+          src={song.videoUrl}
+          className="fixed inset-0 w-full h-full object-cover opacity-30 blur-sm"
+          crossOrigin="anonymous"
+        >
+          <track kind="subtitles" />
+        </video>
+      )}
+
       {/* Main Player Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="relative flex-1 flex flex-col z-10">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
@@ -177,35 +240,46 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
         {/* Lyrics Display */}
         <div className="flex-1 flex items-center justify-center px-8 py-12 overflow-hidden">
           <div className="w-full max-w-4xl space-y-8">
-            {getLyricsToShow().map((line, index) => {
-              const globalIndex = song.lyrics.indexOf(line);
-              const isCurrent = globalIndex === currentLineIndex;
-              const isPast = globalIndex < currentLineIndex;
-              const isUpcoming = globalIndex > currentLineIndex;
+            {song.videoUrl && song.lyrics.length === 0 ? (
+              <div className="text-center">
+                <p className="font-display text-4xl md:text-5xl text-muted-foreground">
+                  Legendas embutidas no vídeo
+                </p>
+                <p className="text-muted-foreground mt-4">
+                  As letras serão exibidas automaticamente pelo player
+                </p>
+              </div>
+            ) : (
+              getLyricsToShow().map((line, index) => {
+                const globalIndex = song.lyrics.indexOf(line);
+                const isCurrent = globalIndex === currentLineIndex;
+                const isPast = globalIndex < currentLineIndex;
+                const isUpcoming = globalIndex > currentLineIndex;
 
-              return (
-                <div
-                  key={globalIndex}
-                  className={`text-center transition-all duration-500 transform ${
-                    isCurrent 
-                      ? "scale-110 animate-highlight" 
-                      : "scale-100"
-                  }`}
-                >
-                  <p
-                    className={`font-display font-bold transition-all duration-500 ${
-                      isCurrent
-                        ? "text-5xl md:text-7xl text-karaoke-current animate-glow"
-                        : isUpcoming
-                        ? "text-3xl md:text-4xl text-karaoke-upcoming opacity-70"
-                        : "text-2xl md:text-3xl text-karaoke-past opacity-40"
+                return (
+                  <div
+                    key={globalIndex}
+                    className={`text-center transition-all duration-500 transform ${
+                      isCurrent 
+                        ? "scale-110 animate-highlight" 
+                        : "scale-100"
                     }`}
                   >
-                    {line.text}
-                  </p>
-                </div>
-              );
-            })}
+                    <p
+                      className={`font-display font-bold transition-all duration-500 ${
+                        isCurrent
+                          ? "text-5xl md:text-7xl text-karaoke-current animate-glow"
+                          : isUpcoming
+                          ? "text-3xl md:text-4xl text-karaoke-upcoming opacity-70"
+                          : "text-2xl md:text-3xl text-karaoke-past opacity-40"
+                      }`}
+                    >
+                      {line.text}
+                    </p>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
