@@ -17,7 +17,15 @@ interface KaraokePlayerProps {
   onAddToQueue: (song: Song) => void;
 }
 
-export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue, availableSongs, onAddToQueue }: KaraokePlayerProps) => {
+export const KaraokePlayer = ({
+  song,
+  queue,
+  onClose,
+  onNext,
+  onRemoveFromQueue,
+  availableSongs,
+  onAddToQueue,
+}: KaraokePlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
@@ -74,7 +82,7 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
     if (song.videoUrl) return; // Skip if using video
 
     let interval: NodeJS.Timeout;
-    
+
     if (isPlaying) {
       interval = setInterval(() => {
         setCurrentTime((prev) => {
@@ -101,11 +109,10 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
 
   useEffect(() => {
     const nextLineIndex = song.lyrics.findIndex(
-      (line, index) => 
-        currentTime >= line.time && 
-        (index === song.lyrics.length - 1 || currentTime < song.lyrics[index + 1].time)
+      (line, index) =>
+        currentTime >= line.time && (index === song.lyrics.length - 1 || currentTime < song.lyrics[index + 1].time),
     );
-    
+
     if (nextLineIndex !== -1) {
       setCurrentLineIndex(nextLineIndex);
     }
@@ -143,13 +150,13 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
 
   const handleAddManualSong = () => {
     if (!manualSongInput.trim()) return;
-    
+
     const foundSong = availableSongs.find(
       (s) =>
         s.title.toLowerCase().includes(manualSongInput.toLowerCase()) ||
-        s.artist.toLowerCase().includes(manualSongInput.toLowerCase())
+        s.artist.toLowerCase().includes(manualSongInput.toLowerCase()),
     );
-    
+
     if (foundSong) {
       onAddToQueue(foundSong);
       setManualSongInput("");
@@ -173,121 +180,122 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
         )}
 
         <div className="relative z-10 flex-1 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-border">
-          <div>
-            <h2 className="font-display text-2xl font-bold gradient-karaoke-text">
-              {song.title}
-            </h2>
-            <p className="text-muted-foreground">{song.artist}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setShowQueue(!showQueue)}
-              className="hover:bg-muted relative"
-            >
-              <ListMusic className="w-5 h-5" />
-              {queue.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
-                  {queue.length}
-                </span>
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="hover:bg-muted"
-            >
-              <X className="w-6 h-6" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Lyrics Display - Hidden for videos */}
-        {!song.videoUrl && (
-          <div className="flex-1 flex items-center justify-center px-8 py-12 overflow-hidden">
-            <div className="w-full max-w-4xl space-y-8">
-              {getLyricsToShow().map((line, index) => {
-                const globalIndex = song.lyrics.indexOf(line);
-                const isCurrent = globalIndex === currentLineIndex;
-                const isPast = globalIndex < currentLineIndex;
-                const isUpcoming = globalIndex > currentLineIndex;
-
-                return (
-                  <div
-                    key={globalIndex}
-                    className={`text-center transition-all duration-500 transform ${
-                      isCurrent 
-                        ? "scale-110 animate-highlight" 
-                        : "scale-100"
-                    }`}
-                  >
-                    <p
-                      className={`font-display font-bold transition-all duration-500 ${
-                        isCurrent
-                          ? "text-5xl md:text-7xl text-karaoke-current animate-glow"
-                          : isUpcoming
-                          ? "text-3xl md:text-4xl text-karaoke-upcoming opacity-70"
-                          : "text-2xl md:text-3xl text-karaoke-past opacity-40"
-                      }`}
-                    >
-                      {line.text}
-                    </p>
-                  </div>
-                );
-              })}
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-border">
+            <div>
+              <h2 className="font-display text-2xl font-bold gradient-karaoke-text">{song.title}</h2>
+              <p className="text-muted-foreground">{song.artist}</p>
             </div>
-          </div>
-        )}
-
-        {/* Controls */}
-        <div className="p-6 border-t border-border bg-card/50 backdrop-blur-sm">
-          <div className="max-w-4xl mx-auto space-y-4">
-            <Progress value={progress} className="h-2" />
-            
-            <div className="flex items-center justify-center gap-4">
+            <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="icon"
-                onClick={restart}
-                className="w-12 h-12 rounded-full border-primary/50 hover:bg-primary/10"
+                onClick={() => setShowQueue(!showQueue)}
+                className="hover:bg-muted relative"
               >
-                <SkipBack className="w-5 h-5" />
-              </Button>
-              
-              <Button
-                size="icon"
-                onClick={togglePlayPause}
-                className="w-16 h-16 rounded-full gradient-karaoke hover:opacity-90 transition-opacity"
-              >
-                {isPlaying ? (
-                  <Pause className="w-7 h-7 fill-current" />
-                ) : (
-                  <Play className="w-7 h-7 fill-current ml-1" />
+                <ListMusic className="w-5 h-5" />
+                {queue.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
+                    {queue.length}
+                  </span>
                 )}
               </Button>
-
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={skipToNext}
-                disabled={queue.length === 0}
-                className="w-12 h-12 rounded-full border-primary/50 hover:bg-primary/10 disabled:opacity-30"
-              >
-                <SkipForward className="w-5 h-5" />
+              <Button variant="ghost" size="icon" onClick={onClose} className="hover:bg-muted">
+                <X className="w-6 h-6" />
               </Button>
             </div>
+          </div>
 
-            <div className="flex justify-center items-center gap-2 text-sm text-muted-foreground">
-              <span>{Math.floor(currentTime / 60)}:{Math.floor(currentTime % 60).toString().padStart(2, "0")}</span>
-              <span>/</span>
-              <span>{Math.floor(song.duration / 60)}:{Math.floor(song.duration % 60).toString().padStart(2, "0")}</span>
+          {/* Lyrics Display - Hidden for videos */}
+          {!song.videoUrl && (
+            <div className="flex-1 flex items-center justify-center px-8 py-12 overflow-hidden">
+              <div className="w-full max-w-4xl space-y-8">
+                {getLyricsToShow().map((line, index) => {
+                  const globalIndex = song.lyrics.indexOf(line);
+                  const isCurrent = globalIndex === currentLineIndex;
+                  const isPast = globalIndex < currentLineIndex;
+                  const isUpcoming = globalIndex > currentLineIndex;
+
+                  return (
+                    <div
+                      key={globalIndex}
+                      className={`text-center transition-all duration-500 transform ${
+                        isCurrent ? "scale-110 animate-highlight" : "scale-100"
+                      }`}
+                    >
+                      <p
+                        className={`font-display font-bold transition-all duration-500 ${
+                          isCurrent
+                            ? "text-5xl md:text-7xl text-karaoke-current animate-glow"
+                            : isUpcoming
+                              ? "text-3xl md:text-4xl text-karaoke-upcoming opacity-70"
+                              : "text-2xl md:text-3xl text-karaoke-past opacity-40"
+                        }`}
+                      >
+                        {line.text}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Controls */}
+          <div className="p-6 border-t border-border bg-card/50 backdrop-blur-sm absolute w-full bottom-0">
+            <div className="max-w-4xl mx-auto space-y-4">
+              <Progress value={progress} className="h-2" />
+
+              <div className="flex items-center justify-center gap-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={restart}
+                  className="w-12 h-12 rounded-full border-primary/50 hover:bg-primary/10"
+                >
+                  <SkipBack className="w-5 h-5" />
+                </Button>
+
+                <Button
+                  size="icon"
+                  onClick={togglePlayPause}
+                  className="w-16 h-16 rounded-full gradient-karaoke hover:opacity-90 transition-opacity"
+                >
+                  {isPlaying ? (
+                    <Pause className="w-7 h-7 fill-current" />
+                  ) : (
+                    <Play className="w-7 h-7 fill-current ml-1" />
+                  )}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={skipToNext}
+                  disabled={queue.length === 0}
+                  className="w-12 h-12 rounded-full border-primary/50 hover:bg-primary/10 disabled:opacity-30"
+                >
+                  <SkipForward className="w-5 h-5" />
+                </Button>
+              </div>
+
+              <div className="flex justify-center items-center gap-2 text-sm text-muted-foreground">
+                <span>
+                  {Math.floor(currentTime / 60)}:
+                  {Math.floor(currentTime % 60)
+                    .toString()
+                    .padStart(2, "0")}
+                </span>
+                <span>/</span>
+                <span>
+                  {Math.floor(song.duration / 60)}:
+                  {Math.floor(song.duration % 60)
+                    .toString()
+                    .padStart(2, "0")}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
         </div>
       </div>
 
@@ -311,17 +319,12 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
                 onKeyDown={(e) => e.key === "Enter" && handleAddManualSong()}
                 className="flex-1"
               />
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleAddManualSong}
-                className="hover:bg-muted"
-              >
+              <Button variant="outline" size="icon" onClick={handleAddManualSong} className="hover:bg-muted">
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
           </div>
-          
+
           <ScrollArea className="flex-1 p-4">
             {queue.length > 0 ? (
               <div className="space-y-2">
@@ -350,9 +353,7 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
             ) : (
               <div className="text-center py-12">
                 <ListMusic className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-50" />
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma música na fila
-                </p>
+                <p className="text-sm text-muted-foreground">Nenhuma música na fila</p>
               </div>
             )}
           </ScrollArea>
