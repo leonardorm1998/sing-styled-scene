@@ -6,6 +6,8 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import type { FSFileSystemDirectoryHandle, FSFileSystemFileHandle } from "./FileUpload";
 
 interface KaraokePlayerProps {
   song: Song;
@@ -13,7 +15,7 @@ interface KaraokePlayerProps {
   onClose: () => void;
   onNext: () => void;
   onRemoveFromQueue: (index: number) => void;
-  availableSongs: Song[];
+  directoryHandle: FSFileSystemDirectoryHandle | null;
   onAddToQueue: (song: Song) => void;
 }
 
@@ -23,7 +25,7 @@ export const KaraokePlayer = ({
   onClose,
   onNext,
   onRemoveFromQueue,
-  availableSongs,
+  directoryHandle,
   onAddToQueue,
 }: KaraokePlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -31,7 +33,9 @@ export const KaraokePlayer = ({
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [showQueue, setShowQueue] = useState(false);
   const [manualSongInput, setManualSongInput] = useState("");
+  const [isLoadingSong, setIsLoadingSong] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const { toast } = useToast();
 
   // Sync video playback with state
   useEffect(() => {
@@ -79,7 +83,7 @@ export const KaraokePlayer = ({
 
   // Fallback timer for songs without video
   useEffect(() => {
-    if (song.videoUrl) return; // Skip if using video
+    if (song.videoUrl) return;
 
     let interval: NodeJS.Timeout;
 
@@ -131,234 +135,279 @@ export const KaraokePlayer = ({
     }
   };
 
-  const skipToNext = () => {
-    if (queue.length > 0) {
-      onNext();
-      setCurrentTime(0);
-      setCurrentLineIndex(0);
-      setIsPlaying(true);
+  const handleAddManualSong = async () => {
+    if (!manualSongInput.trim() || !directoryHandle) {
+      toast({
+        title: "Erro",
+        description: "Digite o nome da música e selecione uma pasta primeiro",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoadingSong(true);
+
+    try {
+      // Request permission if needed
+      const permission = await directoryHandle.queryPermission({ mode: 'read' });
+      if (permission !== 'granted') {
+        await directoryHandle.requestPermission({ mode: 'read' });
+      }
+
+      // Search for the song in the directory
+      for await (const entry of directoryHandle.values()) {
+        if (entry.kind === 'file' && entry.name.endsWith('.mp4')) {
+          const fileName = entry.name.replace('.mp4', '').toLowerCase();
+          const searchQuery = manualSongInput.toLowerCase();
+          
+          if (fileName.includes(searchQuery)) {
+            const fileHandle = entry as FSFileSystemFileHandle;
+            const file = await fileHandle.getFile();
+            const videoUrl = URL.createObjectURL(file);
+            
+            const newSong: Song = {
+              id: `manual-${Date.now()}-${file.name}`,
+              title: entry.name.replace('.mp4', ''),
+              artist: 'Música Local',
+              duration: 0,
+              coverUrl: '',
+              lyrics: [],
+              videoUrl: videoUrl,
+            };
+
+            onAddToQueue(newSong);
+            setManualSongInput("");
+            toast({
+              title: "Música adicionada",
+              description: newSong.title,
+            });
+            setIsLoadingSong(false);
+            return;
+          }
+        }
+      }
+
+      toast({
+        title: "Música não encontrada",
+        description: "Nenhuma música com esse nome foi encontrada na pasta",
+        variant: "destructive",
+      });
+    } catch (error) {
+      console.error('Error loading song:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar a música",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingSong(false);
     }
   };
 
-  const progress = (currentTime / song.duration) * 100;
-
-  const getLyricsToShow = () => {
-    const startIndex = Math.max(0, currentLineIndex - 1);
-    const endIndex = Math.min(song.lyrics.length, currentLineIndex + 3);
-    return song.lyrics.slice(startIndex, endIndex);
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const handleAddManualSong = () => {
-    if (!manualSongInput.trim()) return;
-
-    const foundSong = availableSongs.find(
-      (s) =>
-        s.title.toLowerCase().includes(manualSongInput.toLowerCase()) ||
-        s.artist.toLowerCase().includes(manualSongInput.toLowerCase()),
-    );
-
-    if (foundSong) {
-      onAddToQueue(foundSong);
-      setManualSongInput("");
-    }
-  };
+  const progress = song.duration > 0 ? (currentTime / song.duration) * 100 : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-background flex">
-      {/* Main Player Area */}
-      <div className="relative flex-1 flex flex-col">
-        {/* Video Background (if available) */}
-        {song.videoUrl && (
-          <video
-            ref={videoRef}
-            src={song.videoUrl}
-            className="absolute inset-0 w-full h-full object-cover"
-            crossOrigin="anonymous"
-          >
-            <track kind="subtitles" />
-          </video>
-        )}
-
-        <div className="relative z-10 flex-1 flex flex-col">
-          {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-border">
+    <div className="fixed inset-0 bg-gradient-to-br from-background via-background to-primary/5 flex flex-col">
+      {/* Header */}
+      <div className="bg-card/30 backdrop-blur-sm border-b border-border p-4">
+        <div className="container mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="hover:bg-destructive/10 hover:text-destructive"
+            >
+              <X className="w-5 h-5" />
+            </Button>
             <div>
-              <h2 className="font-display text-2xl font-bold gradient-karaoke-text">{song.title}</h2>
-              <p className="text-muted-foreground">{song.artist}</p>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => setShowQueue(!showQueue)}
-                className="hover:bg-muted relative"
-              >
-                <ListMusic className="w-5 h-5" />
-                {queue.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
-                    {queue.length}
-                  </span>
-                )}
-              </Button>
-              <Button variant="ghost" size="icon" onClick={onClose} className="hover:bg-muted">
-                <X className="w-6 h-6" />
-              </Button>
+              <h2 className="font-display text-xl font-bold gradient-karaoke-text">
+                {song.title}
+              </h2>
+              <p className="text-sm text-muted-foreground">{song.artist}</p>
             </div>
           </div>
-
-          {/* Lyrics Display - Hidden for videos */}
-          {!song.videoUrl && (
-            <div className="flex-1 flex items-center justify-center px-8 py-12 overflow-hidden">
-              <div className="w-full max-w-4xl space-y-8">
-                {getLyricsToShow().map((line, index) => {
-                  const globalIndex = song.lyrics.indexOf(line);
-                  const isCurrent = globalIndex === currentLineIndex;
-                  const isPast = globalIndex < currentLineIndex;
-                  const isUpcoming = globalIndex > currentLineIndex;
-
-                  return (
-                    <div
-                      key={globalIndex}
-                      className={`text-center transition-all duration-500 transform ${
-                        isCurrent ? "scale-110 animate-highlight" : "scale-100"
-                      }`}
-                    >
-                      <p
-                        className={`font-display font-bold transition-all duration-500 ${
-                          isCurrent
-                            ? "text-5xl md:text-7xl text-karaoke-current animate-glow"
-                            : isUpcoming
-                              ? "text-3xl md:text-4xl text-karaoke-upcoming opacity-70"
-                              : "text-2xl md:text-3xl text-karaoke-past opacity-40"
-                        }`}
-                      >
-                        {line.text}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Controls */}
-          <div className="p-6 border-t border-border bg-card/50 backdrop-blur-sm absolute w-full bottom-0">
-            <div className="max-w-4xl mx-auto space-y-4">
-              <Progress value={progress} className="h-2" />
-
-              <div className="flex items-center justify-center gap-4">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={restart}
-                  className="w-12 h-12 rounded-full border-primary/50 hover:bg-primary/10"
-                >
-                  <SkipBack className="w-5 h-5" />
-                </Button>
-
-                <Button
-                  size="icon"
-                  onClick={togglePlayPause}
-                  className="w-16 h-16 rounded-full gradient-karaoke hover:opacity-90 transition-opacity"
-                >
-                  {isPlaying ? (
-                    <Pause className="w-7 h-7 fill-current" />
-                  ) : (
-                    <Play className="w-7 h-7 fill-current ml-1" />
-                  )}
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={skipToNext}
-                  disabled={queue.length === 0}
-                  className="w-12 h-12 rounded-full border-primary/50 hover:bg-primary/10 disabled:opacity-30"
-                >
-                  <SkipForward className="w-5 h-5" />
-                </Button>
-              </div>
-
-              <div className="flex justify-center items-center gap-2 text-sm text-muted-foreground">
-                <span>
-                  {Math.floor(currentTime / 60)}:
-                  {Math.floor(currentTime % 60)
-                    .toString()
-                    .padStart(2, "0")}
-                </span>
-                <span>/</span>
-                <span>
-                  {Math.floor(song.duration / 60)}:
-                  {Math.floor(song.duration % 60)
-                    .toString()
-                    .padStart(2, "0")}
-                </span>
-              </div>
-            </div>
-          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setShowQueue(!showQueue)}
+            className="relative"
+          >
+            <ListMusic className="w-5 h-5" />
+            {queue.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
+                {queue.length}
+              </span>
+            )}
+          </Button>
         </div>
       </div>
 
-      {/* Queue Sidebar */}
-      {showQueue && (
-        <div className="w-80 border-l border-border bg-card backdrop-blur-sm flex flex-col z-20">
-          <div className="p-4 border-b border-border space-y-3">
-            <h3 className="font-display text-lg font-semibold flex items-center gap-2">
-              <ListMusic className="w-5 h-5" />
-              Fila de Reprodução
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {queue.length} {queue.length === 1 ? "música" : "músicas"} na fila
-            </p>
-            <div className="flex gap-2">
-              <Input
-                type="text"
-                placeholder="Nome da música..."
-                value={manualSongInput}
-                onChange={(e) => setManualSongInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAddManualSong()}
-                className="flex-1"
+      {/* Main Content */}
+      <div className="flex-1 overflow-hidden flex">
+        {/* Video/Lyrics Area */}
+        <div className="flex-1 flex flex-col items-center justify-center p-8">
+          {song.videoUrl && (
+            <div className="w-full max-w-4xl aspect-video rounded-2xl overflow-hidden shadow-2xl mb-8 bg-black">
+              <video
+                ref={videoRef}
+                src={song.videoUrl}
+                className="w-full h-full object-contain"
               />
-              <Button variant="outline" size="icon" onClick={handleAddManualSong} className="hover:bg-muted">
-                <Plus className="w-4 h-4" />
-              </Button>
             </div>
-          </div>
+          )}
 
-          <ScrollArea className="flex-1 p-4">
-            {queue.length > 0 ? (
-              <div className="space-y-2">
-                {queue.map((queueSong, index) => (
-                  <Card key={`${queueSong.id}-${index}`} className="p-3 hover:bg-accent/50 transition-colors">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary font-semibold flex-shrink-0">
-                        {index + 1}
-                      </div>
+          {song.lyrics.length > 0 && (
+            <div className="w-full max-w-2xl">
+              <ScrollArea className="h-48">
+                <div className="space-y-4 p-4">
+                  {song.lyrics.map((line, index) => (
+                    <p
+                      key={index}
+                      className={`text-center text-2xl font-bold transition-all duration-300 ${
+                        index === currentLineIndex
+                          ? "text-primary scale-110"
+                          : index < currentLineIndex
+                          ? "text-muted-foreground/50"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {line.text}
+                    </p>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          )}
+        </div>
+
+        {/* Queue Sidebar */}
+        {showQueue && (
+          <Card className="w-80 m-4 flex flex-col border-l">
+            <div className="p-4 border-b border-border">
+              <h3 className="font-display text-lg font-bold mb-4">Fila de Reprodução</h3>
+              
+              {/* Manual Song Input */}
+              <div className="flex gap-2 mb-4">
+                <Input
+                  placeholder="Nome da música..."
+                  value={manualSongInput}
+                  onChange={(e) => setManualSongInput(e.target.value)}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') {
+                      handleAddManualSong();
+                    }
+                  }}
+                  disabled={isLoadingSong || !directoryHandle}
+                  className="flex-1"
+                />
+                <Button
+                  size="icon"
+                  onClick={handleAddManualSong}
+                  disabled={isLoadingSong || !directoryHandle || !manualSongInput.trim()}
+                  className="shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              
+              {!directoryHandle && (
+                <p className="text-xs text-muted-foreground text-center">
+                  Selecione uma pasta para adicionar músicas
+                </p>
+              )}
+            </div>
+
+            <ScrollArea className="flex-1">
+              <div className="p-4 space-y-2">
+                {queue.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    Nenhuma música na fila
+                  </p>
+                ) : (
+                  queue.map((queuedSong, index) => (
+                    <div
+                      key={`${queuedSong.id}-${index}`}
+                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                    >
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{queueSong.title}</p>
-                        <p className="text-sm text-muted-foreground truncate">{queueSong.artist}</p>
+                        <p className="font-semibold text-sm truncate">
+                          {queuedSong.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {queuedSong.artist}
+                        </p>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => onRemoveFromQueue(index)}
-                        className="flex-shrink-0 h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => onRemoveFromQueue(index + 1)}
+                        className="shrink-0 hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
-                  </Card>
-                ))}
+                  ))
+                )}
               </div>
-            ) : (
-              <div className="text-center py-12">
-                <ListMusic className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-50" />
-                <p className="text-sm text-muted-foreground">Nenhuma música na fila</p>
-              </div>
-            )}
-          </ScrollArea>
+            </ScrollArea>
+          </Card>
+        )}
+      </div>
+
+      {/* Controls */}
+      <div className="bg-card/30 backdrop-blur-sm border-t border-border p-6">
+        <div className="container mx-auto">
+          <div className="flex items-center gap-2 mb-4">
+            <span className="text-sm text-muted-foreground min-w-12">
+              {formatTime(currentTime)}
+            </span>
+            <Progress value={progress} className="flex-1" />
+            <span className="text-sm text-muted-foreground min-w-12 text-right">
+              {formatTime(song.duration)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-center gap-4">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={restart}
+              className="hover:bg-primary/10"
+            >
+              <SkipBack className="w-5 h-5" />
+            </Button>
+
+            <Button
+              size="icon"
+              onClick={togglePlayPause}
+              className="w-14 h-14 rounded-full gradient-karaoke hover:opacity-90"
+            >
+              {isPlaying ? (
+                <Pause className="w-6 h-6" />
+              ) : (
+                <Play className="w-6 h-6 ml-1" />
+              )}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={onNext}
+              disabled={queue.length === 0}
+              className="hover:bg-primary/10"
+            >
+              <SkipForward className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
