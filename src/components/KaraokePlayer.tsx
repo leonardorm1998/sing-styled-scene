@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
 import { Song } from "@/types/song";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, SkipBack, X, SkipForward, Trash2, ListMusic } from "lucide-react";
+import { Play, Pause, SkipBack, X, SkipForward, Trash2, ListMusic, Plus, Search } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { SongCard } from "@/components/SongCard";
 
 interface KaraokePlayerProps {
   song: Song;
@@ -12,13 +15,16 @@ interface KaraokePlayerProps {
   onClose: () => void;
   onNext: () => void;
   onRemoveFromQueue: (index: number) => void;
+  availableSongs: Song[];
+  onAddToQueue: (song: Song) => void;
 }
 
-export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue }: KaraokePlayerProps) => {
+export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue, availableSongs, onAddToQueue }: KaraokePlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [showQueue, setShowQueue] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -86,6 +92,12 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue 
     return song.lyrics.slice(startIndex, endIndex);
   };
 
+  const filteredSongs = availableSongs.filter(
+    (s) =>
+      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.artist.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div className="fixed inset-0 z-50 bg-background flex">
       {/* Main Player Area */}
@@ -99,6 +111,45 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue 
             <p className="text-muted-foreground">{song.artist}</p>
           </div>
           <div className="flex gap-2">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="hover:bg-muted"
+                >
+                  <Plus className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-full sm:max-w-2xl">
+                <SheetHeader>
+                  <SheetTitle className="font-display">Adicionar à Fila</SheetTitle>
+                </SheetHeader>
+                <div className="mt-6 space-y-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="Buscar músicas..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <ScrollArea className="h-[calc(100vh-200px)]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pr-4">
+                      {filteredSongs.map((availableSong) => (
+                        <SongCard
+                          key={availableSong.id}
+                          song={availableSong}
+                          onSelect={onAddToQueue}
+                        />
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+              </SheetContent>
+            </Sheet>
             <Button
               variant="outline"
               size="icon"

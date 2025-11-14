@@ -49,6 +49,8 @@ const Index = () => {
           onClose={() => setQueue([])}
           onNext={playNext}
           onRemoveFromQueue={removeFromQueue}
+          availableSongs={mockSongs}
+          onAddToQueue={addToQueue}
         />
       ) : (
         <>
