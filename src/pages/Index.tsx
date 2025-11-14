@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Song } from "@/types/song";
 import { KaraokePlayer } from "@/components/KaraokePlayer";
 import { FileUpload } from "@/components/FileUpload";
+import { QueuePanel } from "@/components/QueuePanel";
 import { Mic2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -53,19 +54,33 @@ const Index = () => {
           onAddToQueue={addToQueue}
         />
       ) : (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-16 h-16 rounded-full gradient-karaoke flex items-center justify-center">
-              <Mic2 className="w-8 h-8 text-white" />
+        <div className="min-h-screen p-4">
+          <div className="flex flex-col items-center mb-8 pt-8">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-16 h-16 rounded-full gradient-karaoke flex items-center justify-center">
+                <Mic2 className="w-8 h-8 text-white" />
+              </div>
+              <h1 className="font-display text-4xl font-bold gradient-karaoke-text">
+                Karaoke Pro
+              </h1>
             </div>
-            <h1 className="font-display text-4xl font-bold gradient-karaoke-text">
-              Karaoke Pro
-            </h1>
+            
+            <div className="max-w-md w-full">
+              <FileUpload onDirectorySelected={handleDirectorySelected} />
+            </div>
           </div>
-          
-          <div className="max-w-md w-full">
-            <FileUpload onDirectorySelected={handleDirectorySelected} />
-          </div>
+
+          {directoryHandle && (
+            <div className="max-w-2xl mx-auto">
+              <QueuePanel
+                queue={queue}
+                onRemoveFromQueue={removeFromQueue}
+                directoryHandle={directoryHandle}
+                onAddToQueue={addToQueue}
+                className="h-[600px]"
+              />
+            </div>
+          )}
         </div>
       )}
     </div>
