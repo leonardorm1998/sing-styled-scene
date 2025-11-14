@@ -34,9 +34,10 @@ declare global {
 
 interface FileUploadProps {
   onFilesLoaded: (songs: Song[]) => void;
+  fileCount?: number;
 }
 
-export const FileUpload = ({ onFilesLoaded }: FileUploadProps) => {
+export const FileUpload = ({ onFilesLoaded, fileCount = 0 }: FileUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -249,6 +250,12 @@ export const FileUpload = ({ onFilesLoaded }: FileUploadProps) => {
             </Button>
           )}
         </div>
+
+        {fileCount > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {fileCount} {fileCount === 1 ? 'música carregada' : 'músicas carregadas'}
+          </p>
+        )}
         
         <p className="text-xs text-muted-foreground">
           {directoryHandle 
