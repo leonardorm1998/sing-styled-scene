@@ -38,6 +38,7 @@ interface FileUploadProps {
 export const FileUpload = ({ onDirectorySelected }: FileUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [mp4Count, setMp4Count] = useState(0);
   const { toast } = useToast();
 
   // Check if File System Access API is supported
@@ -66,7 +67,16 @@ export const FileUpload = ({ onDirectorySelected }: FileUploadProps) => {
         await dirHandle.requestPermission({ mode: 'read' });
       }
       
+      // Count MP4 files
+      let count = 0;
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === 'file' && entry.name.toLowerCase().endsWith('.mp4')) {
+          count++;
+        }
+      }
+      
       setDirectoryHandle(dirHandle);
+      setMp4Count(count);
       onDirectorySelected(dirHandle);
       
       // Store reference (note: actual handle cannot be stored)
@@ -121,8 +131,11 @@ export const FileUpload = ({ onDirectorySelected }: FileUploadProps) => {
             <h3 className="text-lg font-semibold mb-2">
               Pasta selecionada
             </h3>
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-sm text-muted-foreground mb-2">
               {directoryHandle.name}
+            </p>
+            <p className="text-lg font-semibold text-primary mb-4">
+              {mp4Count} arquivo{mp4Count !== 1 ? 's' : ''} MP4 encontrado{mp4Count !== 1 ? 's' : ''}
             </p>
             <Button 
               onClick={handleSelectDirectory}
