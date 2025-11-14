@@ -175,6 +175,8 @@ const Index = () => {
           onRemoveFromQueue={removeFromQueue}
           availableSongs={mockSongs}
           onAddToQueue={addToQueue}
+          directoryHandle={directoryHandle}
+          availableFileNames={availableFileNames}
         />
       ) : (
         <>

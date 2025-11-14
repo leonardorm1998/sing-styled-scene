@@ -7,6 +7,21 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
+interface FSFileSystemHandle {
+  kind: 'file' | 'directory';
+  name: string;
+}
+
+interface FSFileSystemFileHandle extends FSFileSystemHandle {
+  kind: 'file';
+  getFile(): Promise<File>;
+}
+
+interface FSFileSystemDirectoryHandle extends FSFileSystemHandle {
+  kind: 'directory';
+  values(): AsyncIterableIterator<FSFileSystemHandle>;
+}
+
 interface KaraokePlayerProps {
   song: Song;
   queue: Song[];
@@ -15,6 +30,8 @@ interface KaraokePlayerProps {
   onRemoveFromQueue: (index: number) => void;
   availableSongs: Song[];
   onAddToQueue: (song: Song) => void;
+  directoryHandle: FSFileSystemDirectoryHandle | null;
+  availableFileNames: string[];
 }
 
 export const KaraokePlayer = ({
@@ -25,6 +42,8 @@ export const KaraokePlayer = ({
   onRemoveFromQueue,
   availableSongs,
   onAddToQueue,
+  directoryHandle,
+  availableFileNames,
 }: KaraokePlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -148,18 +167,90 @@ export const KaraokePlayer = ({
     return song.lyrics.slice(startIndex, endIndex);
   };
 
-  const handleAddManualSong = () => {
+  const loadSongFromFile = async (fileName: string): Promise<Song | null> => {
+    if (!directoryHandle) return null;
+
+    try {
+      for await (const entry of directoryHandle.values()) {
+        if (entry.kind === 'file' && entry.name === fileName) {
+          const fileHandle = entry as FSFileSystemFileHandle;
+          const file = await fileHandle.getFile();
+          const videoUrl = URL.createObjectURL(file);
+          
+          const video = document.createElement("video");
+          video.preload = "metadata";
+          
+          return new Promise<Song>((resolve) => {
+            video.onloadedmetadata = () => {
+              const duration = Math.floor(video.duration);
+              
+              video.currentTime = 1;
+              const canvas = document.createElement("canvas");
+              canvas.width = 400;
+              canvas.height = 400;
+              const ctx = canvas.getContext("2d");
+              
+              video.onseeked = () => {
+                if (ctx) {
+                  ctx.drawImage(video, 0, 0, 400, 400);
+                  const coverUrl = canvas.toDataURL();
+                  
+                  const fileNameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+                  
+                  resolve({
+                    id: `folder-${Date.now()}`,
+                    title: fileNameWithoutExt,
+                    artist: "Arquivo Local",
+                    duration,
+                    coverUrl,
+                    videoUrl,
+                    lyrics: [],
+                  });
+                }
+              };
+            };
+            video.src = videoUrl;
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error loading song:', error);
+      return null;
+    }
+    
+    return null;
+  };
+
+  const handleAddManualSong = async () => {
     if (!manualSongInput.trim()) return;
 
-    const foundSong = availableSongs.find(
+    const searchTerm = manualSongInput.toLowerCase();
+
+    // First check mock songs
+    const foundMockSong = availableSongs.find(
       (s) =>
-        s.title.toLowerCase().includes(manualSongInput.toLowerCase()) ||
-        s.artist.toLowerCase().includes(manualSongInput.toLowerCase()),
+        s.title.toLowerCase().includes(searchTerm) ||
+        s.artist.toLowerCase().includes(searchTerm),
     );
 
-    if (foundSong) {
-      onAddToQueue(foundSong);
+    if (foundMockSong) {
+      onAddToQueue(foundMockSong);
       setManualSongInput("");
+      return;
+    }
+
+    // Then search in available file names
+    const foundFileName = availableFileNames.find(name =>
+      name.toLowerCase().includes(searchTerm)
+    );
+
+    if (foundFileName) {
+      const song = await loadSongFromFile(foundFileName);
+      
+      if (song) {
+        onAddToQueue(song);
+        setManualSongInput("");
+      }
     }
   };
 
