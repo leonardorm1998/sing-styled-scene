@@ -29,7 +29,7 @@ export const KaraokePlayer = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
-  const [showQueue, setShowQueue] = useState(false);
+  const [showQueue, setShowQueue] = useState(true);
   const [manualSongInput, setManualSongInput] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
 
