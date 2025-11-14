@@ -156,7 +156,7 @@ export const KaraokePlayer = ({ song, queue, onClose, onNext, onRemoveFromQueue,
         <video
           ref={videoRef}
           src={song.videoUrl}
-          className="fixed inset-0 w-full h-full object-cover opacity-30 blur-sm"
+          className="fixed inset-0 w-full h-full object-cover"
           crossOrigin="anonymous"
         >
           <track kind="subtitles" />
