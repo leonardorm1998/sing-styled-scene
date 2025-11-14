@@ -2,6 +2,19 @@ import { Song } from "@/types/song";
 
 export const mockSongs: Song[] = [
   {
+    id: "user-uploaded-test",
+    title: "26000 - Teste Upload",
+    artist: "Upload do Usuário",
+    duration: 60,
+    coverUrl: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&h=400&fit=crop",
+    videoUrl: "/26000.mp4",
+    lyrics: [
+      { time: 0, text: "Vídeo enviado pelo usuário" },
+      { time: 3, text: "Teste de reprodução" },
+      { time: 6, text: "Player de karaoke" },
+    ],
+  },
+  {
     id: "test-video",
     title: "Teste de Vídeo",
     artist: "Exemplo",
