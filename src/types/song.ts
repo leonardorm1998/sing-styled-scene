@@ -10,4 +10,5 @@ export interface Song {
   duration: number;
   coverUrl: string;
   lyrics: LyricLine[];
+  videoUrl?: string;
 }
