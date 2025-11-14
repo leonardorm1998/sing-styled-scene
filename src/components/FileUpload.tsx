@@ -82,7 +82,7 @@ export const FileUpload = ({ onFilesLoaded }: FileUploadProps) => {
             Adicionar Músicas do PC
           </h3>
           <p className="text-muted-foreground mb-4">
-            Selecione arquivos .mp4 com vídeo e legendas embutidas
+            Selecione uma pasta com arquivos .mp4
           </p>
         </div>
         <Button
@@ -90,14 +90,14 @@ export const FileUpload = ({ onFilesLoaded }: FileUploadProps) => {
           size="lg"
           className="gap-2"
         >
-          <Upload className="w-5 h-5" />
-          Selecionar Arquivos
+          <Folder className="w-5 h-5" />
+          Selecionar Pasta
         </Button>
         <input
           ref={fileInputRef}
           type="file"
           accept="video/mp4"
-          multiple
+          {...({ webkitdirectory: "", directory: "" } as any)}
           onChange={handleFileSelect}
           className="hidden"
         />
