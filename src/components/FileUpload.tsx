@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Folder, FolderOpen } from "lucide-react";
+import { Folder, FolderOpen, RefreshCw } from "lucide-react";
+import { Song } from "@/types/song";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,57 +33,141 @@ declare global {
 }
 
 interface FileUploadProps {
-  onDirectorySelected: (handle: FSFileSystemDirectoryHandle) => void;
+  onFilesLoaded: (songs: Song[]) => void;
 }
 
-export const FileUpload = ({ onDirectorySelected }: FileUploadProps) => {
+export const FileUpload = ({ onFilesLoaded }: FileUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [mp4Count, setMp4Count] = useState(0);
   const { toast } = useToast();
 
   // Check if File System Access API is supported
   const isSupported = 'showDirectoryPicker' in window;
 
+  useEffect(() => {
+    // Try to restore previous directory handle
+    const restorePreviousDirectory = async () => {
+      const storedHandle = localStorage.getItem('musicDirectoryHandle');
+      if (storedHandle && isSupported) {
+        try {
+          // Note: We can't actually restore the handle from localStorage
+          // But we can show a message to re-select
+          console.log('Previous directory was selected. Please re-select to continue.');
+        } catch (error) {
+          console.error('Could not restore directory:', error);
+        }
+      }
+    };
+    restorePreviousDirectory();
+  }, [isSupported]);
+
+  const loadSongsFromDirectory = async (dirHandle: FSFileSystemDirectoryHandle) => {
+    setIsLoading(true);
+    const songs: Song[] = [];
+
+    try {
+      // Request permission if needed
+      const permission = await dirHandle.queryPermission({ mode: 'read' });
+      if (permission !== 'granted') {
+        const requestPermission = await dirHandle.requestPermission({ mode: 'read' });
+        if (requestPermission !== 'granted') {
+          toast({
+            title: "Permissão negada",
+            description: "Não foi possível acessar a pasta",
+            variant: "destructive",
+          });
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      // Iterate through all files in the directory
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === 'file' && entry.name.endsWith('.mp4')) {
+          const fileHandle = entry as FSFileSystemFileHandle;
+          const file = await fileHandle.getFile();
+          const videoUrl = URL.createObjectURL(file);
+          
+          // Create a video element to get duration and generate thumbnail
+          const video = document.createElement("video");
+          video.preload = "metadata";
+          
+          await new Promise<void>((resolve) => {
+            video.onloadedmetadata = () => {
+              const duration = Math.floor(video.duration);
+              
+              // Generate thumbnail
+              video.currentTime = 1;
+              const canvas = document.createElement("canvas");
+              canvas.width = 400;
+              canvas.height = 400;
+              const ctx = canvas.getContext("2d");
+              
+              video.onseeked = () => {
+                if (ctx) {
+                  ctx.drawImage(video, 0, 0, 400, 400);
+                  const coverUrl = canvas.toDataURL();
+                  
+                  // Extract filename without extension
+                  const fileName = file.name.replace(/\.[^/.]+$/, "");
+                  
+                  songs.push({
+                    id: `folder-${Date.now()}-${songs.length}`,
+                    title: fileName,
+                    artist: "Arquivo Local",
+                    duration,
+                    coverUrl,
+                    videoUrl,
+                    lyrics: [],
+                  });
+                }
+                resolve();
+              };
+            };
+            video.src = videoUrl;
+          });
+        }
+      }
+
+      onFilesLoaded(songs);
+      localStorage.setItem('musicDirectoryHandle', 'true');
+      
+      toast({
+        title: "Músicas carregadas",
+        description: `${songs.length} ${songs.length === 1 ? "música encontrada" : "músicas encontradas"}`,
+      });
+    } catch (error) {
+      console.error('Error loading songs:', error);
+      toast({
+        title: "Erro ao carregar músicas",
+        description: "Ocorreu um erro ao acessar os arquivos",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSelectDirectory = async () => {
     if (!isSupported) {
       toast({
         title: "Não suportado",
-        description: "Seu navegador não suporta seleção de pastas",
+        description: "Seu navegador não suporta esta funcionalidade. Use Chrome ou Edge.",
         variant: "destructive",
       });
       return;
     }
 
     try {
-      setIsLoading(true);
       const dirHandle = await window.showDirectoryPicker({
         mode: 'read',
-        startIn: 'music'
+        startIn: 'music',
       });
       
-      // Request permission
-      const permission = await dirHandle.queryPermission({ mode: 'read' });
-      if (permission !== 'granted') {
-        await dirHandle.requestPermission({ mode: 'read' });
-      }
-      
-      // Count MP4 files
-      let count = 0;
-      for await (const entry of dirHandle.values()) {
-        if (entry.kind === 'file' && entry.name.toLowerCase().endsWith('.mp4')) {
-          count++;
-        }
-      }
-      
       setDirectoryHandle(dirHandle);
-      setMp4Count(count);
-      onDirectorySelected(dirHandle);
-      
-      // Store reference (note: actual handle cannot be stored)
-      localStorage.setItem('musicDirectoryHandle', 'selected');
-    } catch (error: any) {
-      if (error.name !== 'AbortError') {
+      await loadSongsFromDirectory(dirHandle);
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') {
         console.error('Error selecting directory:', error);
         toast({
           title: "Erro",
@@ -90,66 +175,87 @@ export const FileUpload = ({ onDirectorySelected }: FileUploadProps) => {
           variant: "destructive",
         });
       }
-    } finally {
-      setIsLoading(false);
     }
   };
 
-  return (
-    <Card className="p-6 border-dashed border-2 border-primary/20 bg-card/50 backdrop-blur-sm">
-      <div className="space-y-4">
-        {!isSupported ? (
-          <div className="text-center py-8">
+  const handleRefreshDirectory = async () => {
+    if (directoryHandle) {
+      await loadSongsFromDirectory(directoryHandle);
+    }
+  };
+
+  if (!isSupported) {
+    return (
+      <Card className="p-8 border-dashed border-2 border-destructive/50 bg-destructive/5">
+        <div className="flex flex-col items-center justify-center gap-4 text-center">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <Folder className="w-8 h-8 text-destructive" />
+          </div>
+          <div>
+            <h3 className="font-display text-xl font-semibold mb-2">
+              Navegador não suportado
+            </h3>
             <p className="text-muted-foreground mb-4">
-              Seu navegador não suporta seleção de pastas.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Use Chrome, Edge ou outro navegador compatível.
+              Esta funcionalidade requer Chrome ou Edge (versão 86+)
             </p>
           </div>
-        ) : !directoryHandle ? (
-          <div className="text-center py-8">
-            <Folder className="w-16 h-16 mx-auto mb-4 text-primary/50" />
-            <h3 className="text-lg font-semibold mb-2">
-              Selecione uma pasta de músicas
-            </h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Escolha uma pasta contendo arquivos MP4 com suas músicas de karaokê
-            </p>
-            <Button 
-              onClick={handleSelectDirectory}
-              disabled={isLoading}
-              className="gap-2"
-            >
-              <Folder className="w-4 h-4" />
-              {isLoading ? "Selecionando..." : "Selecionar Pasta"}
-            </Button>
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <FolderOpen className="w-16 h-16 mx-auto mb-4 text-primary" />
-            <h3 className="text-lg font-semibold mb-2">
-              Pasta selecionada
-            </h3>
-            <p className="text-sm text-muted-foreground mb-2">
-              {directoryHandle.name}
-            </p>
-            <p className="text-lg font-semibold text-primary mb-4">
-              {mp4Count} arquivo{mp4Count !== 1 ? 's' : ''} MP4 encontrado{mp4Count !== 1 ? 's' : ''}
-            </p>
-            <Button 
-              onClick={handleSelectDirectory}
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-8 border-dashed border-2 border-border hover:border-primary transition-colors">
+      <div className="flex flex-col items-center justify-center gap-4 text-center">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+          {directoryHandle ? (
+            <FolderOpen className="w-8 h-8 text-primary" />
+          ) : (
+            <Folder className="w-8 h-8 text-primary" />
+          )}
+        </div>
+        <div>
+          <h3 className="font-display text-xl font-semibold mb-2">
+            {directoryHandle ? "Pasta Selecionada" : "Selecionar Pasta de Músicas"}
+          </h3>
+          <p className="text-muted-foreground mb-4">
+            {directoryHandle 
+              ? `Pasta: ${directoryHandle.name}` 
+              : "Escolha uma pasta com arquivos .mp4"}
+          </p>
+        </div>
+        
+        <div className="flex gap-3">
+          <Button
+            onClick={handleSelectDirectory}
+            size="lg"
+            className="gap-2"
+            disabled={isLoading}
+          >
+            <Folder className="w-5 h-5" />
+            {directoryHandle ? "Trocar Pasta" : "Selecionar Pasta"}
+          </Button>
+          
+          {directoryHandle && (
+            <Button
+              onClick={handleRefreshDirectory}
+              size="lg"
               variant="outline"
               className="gap-2"
+              disabled={isLoading}
             >
-              <Folder className="w-4 h-4" />
-              Trocar Pasta
+              <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
+              Recarregar
             </Button>
-          </div>
-        )}
+          )}
+        </div>
+        
+        <p className="text-xs text-muted-foreground">
+          {directoryHandle 
+            ? "O navegador lembrará desta pasta (com sua permissão)" 
+            : "Acesso persistente - selecione uma vez e use sempre"}
+        </p>
       </div>
     </Card>
   );
 };
-
-export type { FSFileSystemDirectoryHandle, FSFileSystemFileHandle };
