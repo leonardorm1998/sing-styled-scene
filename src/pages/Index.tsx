@@ -29,7 +29,7 @@ const Index = () => {
     });
   };
 
-  const { manualSongInput, setManualSongInput, handleAddManualSong } = useSongManager({
+  const { manualSongInput, setManualSongInput, handleAddManualSong, handleAddSongFromUrl } = useSongManager({
     directoryHandle,
     availableFileNames,
     mockSongs,
@@ -88,7 +88,11 @@ const Index = () => {
           {/* Main Content */}
           <main className="container mx-auto px-4 py-16">
             <div className="max-w-2xl mx-auto">
-              <FileUpload onDirectorySelected={handleDirectorySelected} fileCount={availableFileNames.length} />
+              <FileUpload 
+                onDirectorySelected={handleDirectorySelected} 
+                fileCount={availableFileNames.length}
+                onUrlAdded={handleAddSongFromUrl}
+              />
             </div>
           </main>
 

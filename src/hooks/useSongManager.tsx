@@ -24,6 +24,52 @@ interface UseSongManagerProps {
   onAddToQueue: (song: Song) => void;
 }
 
+const loadSongFromUrl = async (url: string): Promise<Song | null> => {
+  try {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.crossOrigin = "anonymous";
+    
+    return new Promise<Song>((resolve, reject) => {
+      video.onloadedmetadata = () => {
+        const duration = Math.floor(video.duration);
+        
+        video.currentTime = 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = 400;
+        canvas.height = 400;
+        const ctx = canvas.getContext("2d");
+        
+        video.onseeked = () => {
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, 400, 400);
+            const coverUrl = canvas.toDataURL();
+            
+            const fileName = url.split('/').pop()?.replace(/\.[^/.]+$/, "") || "Música";
+            
+            resolve({
+              id: `url-${Date.now()}`,
+              title: fileName,
+              artist: "Via URL",
+              duration,
+              coverUrl,
+              videoUrl: url,
+              lyrics: [],
+            });
+          }
+        };
+        
+        video.onerror = () => reject(new Error("Erro ao carregar vídeo"));
+      };
+      
+      video.src = url;
+    });
+  } catch (error) {
+    console.error('Error loading song from URL:', error);
+    return null;
+  }
+};
+
 export const useSongManager = ({
   directoryHandle,
   availableFileNames,
@@ -142,9 +188,33 @@ export const useSongManager = ({
     }
   };
 
+  const handleAddSongFromUrl = async (url: string) => {
+    toast({
+      title: "Carregando música...",
+      description: "Aguarde enquanto o vídeo é carregado",
+    });
+
+    const song = await loadSongFromUrl(url);
+    
+    if (song) {
+      onAddToQueue(song);
+      toast({
+        title: "Música adicionada!",
+        description: `${song.title} foi adicionada à fila`,
+      });
+    } else {
+      toast({
+        title: "Erro ao carregar",
+        description: "Não foi possível carregar o vídeo desta URL",
+        variant: "destructive",
+      });
+    }
+  };
+
   return {
     manualSongInput,
     setManualSongInput,
     handleAddManualSong,
+    handleAddSongFromUrl,
   };
 };

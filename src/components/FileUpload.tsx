@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Folder, FolderOpen, RefreshCw, Upload } from "lucide-react";
+import { Folder, FolderOpen, RefreshCw, Upload, Plus } from "lucide-react";
 import { Song } from "@/types/song";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -35,12 +35,14 @@ declare global {
 interface FileUploadProps {
   onDirectorySelected: (dirHandle: FSFileSystemDirectoryHandle, fileNames: string[]) => void;
   fileCount?: number;
+  onUrlAdded?: (url: string) => void;
 }
 
-export const FileUpload = ({ onDirectorySelected, fileCount = 0 }: FileUploadProps) => {
+export const FileUpload = ({ onDirectorySelected, fileCount = 0, onUrlAdded }: FileUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [videoUrl, setVideoUrl] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -185,59 +187,71 @@ export const FileUpload = ({ onDirectorySelected, fileCount = 0 }: FileUploadPro
     setIsLoading(false);
   };
 
+  const handleAddVideoUrl = () => {
+    if (!videoUrl.trim()) return;
+    
+    if (!videoUrl.match(/\.(mp4|webm|ogg)$/i) && !videoUrl.includes('blob:') && !videoUrl.includes('http')) {
+      toast({
+        title: "URL inválida",
+        description: "Por favor, insira uma URL válida de vídeo (.mp4, .webm, .ogg)",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (onUrlAdded) {
+      onUrlAdded(videoUrl);
+      setVideoUrl("");
+    }
+  };
+
   if (!isSupported) {
     return (
-      <Card className="p-8 border-dashed border-2 border-border hover:border-primary transition-colors">
-        <div className="flex flex-col items-center justify-center gap-4 text-center">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            {uploadedFiles.length > 0 ? (
-              <FolderOpen className="w-8 h-8 text-primary" />
-            ) : (
+      <div className="space-y-4">
+        <Card className="p-8 border-dashed border-2 border-border hover:border-primary transition-colors">
+          <div className="flex flex-col items-center justify-center gap-4 text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
               <Upload className="w-8 h-8 text-primary" />
-            )}
-          </div>
-          <div>
-            <h3 className="font-display text-xl font-semibold mb-2">
-              {uploadedFiles.length > 0 ? "Arquivos Carregados" : "Carregar Músicas"}
-            </h3>
-            <p className="text-muted-foreground mb-4">
-              {uploadedFiles.length > 0 
-                ? `${uploadedFiles.length} ${uploadedFiles.length === 1 ? 'arquivo carregado' : 'arquivos carregados'}`
-                : "Selecione arquivos .mp4 do seu dispositivo"}
-            </p>
-          </div>
-          
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".mp4"
-            multiple
-            onChange={handleFileInputChange}
-            className="hidden"
-            {...({ webkitdirectory: "", directory: "" } as any)}
-          />
-          
-          <Button
-            onClick={() => fileInputRef.current?.click()}
-            size="lg"
-            className="gap-2"
-            disabled={isLoading}
-          >
-            <Upload className="w-5 h-5" />
-            {uploadedFiles.length > 0 ? "Carregar Mais Arquivos" : "Selecionar Arquivos"}
-          </Button>
+            </div>
+            <div>
+              <h3 className="font-display text-xl font-semibold mb-2">
+                Adicionar Música via URL
+              </h3>
+              <p className="text-muted-foreground mb-4">
+                Para TV: Cole a URL direta do vídeo MP4
+              </p>
+            </div>
+            
+            <div className="w-full max-w-md flex gap-2">
+              <input
+                type="url"
+                placeholder="http://seu-servidor/musica.mp4"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddVideoUrl()}
+                className="flex-1 px-4 py-2 rounded-md border border-border bg-background text-foreground"
+              />
+              <Button
+                onClick={handleAddVideoUrl}
+                size="lg"
+                disabled={!videoUrl.trim()}
+              >
+                <Plus className="w-5 h-5" />
+              </Button>
+            </div>
 
-          {fileCount > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {fileCount} {fileCount === 1 ? 'música carregada' : 'músicas carregadas'}
+            {fileCount > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {fileCount} {fileCount === 1 ? 'música carregada' : 'músicas carregadas'}
+              </p>
+            )}
+            
+            <p className="text-xs text-muted-foreground">
+              💡 Dica: Use um servidor local para hospedar seus vídeos
             </p>
-          )}
-          
-          <p className="text-xs text-muted-foreground">
-            Compatível com TV e dispositivos móveis
-          </p>
-        </div>
-      </Card>
+          </div>
+        </Card>
+      </div>
     );
   }
 
