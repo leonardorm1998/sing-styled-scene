@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Folder, FolderOpen, RefreshCw } from "lucide-react";
+import { Folder, FolderOpen, RefreshCw, Upload } from "lucide-react";
 import { Song } from "@/types/song";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -40,6 +40,8 @@ interface FileUploadProps {
 export const FileUpload = ({ onDirectorySelected, fileCount = 0 }: FileUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   // Check if File System Access API is supported
@@ -144,21 +146,96 @@ export const FileUpload = ({ onDirectorySelected, fileCount = 0 }: FileUploadPro
     }
   };
 
+  // Fallback for browsers that don't support showDirectoryPicker (like TV browsers)
+  const handleFileInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsLoading(true);
+    const fileArray = Array.from(files);
+    const mp4Files = fileArray.filter(file => file.name.endsWith('.mp4'));
+    
+    setUploadedFiles(mp4Files);
+    
+    // Create a mock directory handle structure for compatibility
+    const mockDirHandle = {
+      kind: 'directory' as const,
+      name: 'Músicas Locais',
+      values: async function* () {
+        for (const file of mp4Files) {
+          yield {
+            kind: 'file' as const,
+            name: file.name,
+            getFile: async () => file,
+          } as FSFileSystemFileHandle;
+        }
+      },
+      queryPermission: async () => 'granted' as PermissionState,
+      requestPermission: async () => 'granted' as PermissionState,
+    } as FSFileSystemDirectoryHandle;
+
+    const fileNames = mp4Files.map(f => f.name);
+    onDirectorySelected(mockDirHandle, fileNames);
+    
+    toast({
+      title: "Arquivos carregados",
+      description: `${fileNames.length} ${fileNames.length === 1 ? "arquivo carregado" : "arquivos carregados"}`,
+    });
+    
+    setIsLoading(false);
+  };
+
   if (!isSupported) {
     return (
-      <Card className="p-8 border-dashed border-2 border-destructive/50 bg-destructive/5">
+      <Card className="p-8 border-dashed border-2 border-border hover:border-primary transition-colors">
         <div className="flex flex-col items-center justify-center gap-4 text-center">
-          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
-            <Folder className="w-8 h-8 text-destructive" />
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+            {uploadedFiles.length > 0 ? (
+              <FolderOpen className="w-8 h-8 text-primary" />
+            ) : (
+              <Upload className="w-8 h-8 text-primary" />
+            )}
           </div>
           <div>
             <h3 className="font-display text-xl font-semibold mb-2">
-              Navegador não suportado
+              {uploadedFiles.length > 0 ? "Arquivos Carregados" : "Carregar Músicas"}
             </h3>
             <p className="text-muted-foreground mb-4">
-              Esta funcionalidade requer Chrome ou Edge (versão 86+)
+              {uploadedFiles.length > 0 
+                ? `${uploadedFiles.length} ${uploadedFiles.length === 1 ? 'arquivo carregado' : 'arquivos carregados'}`
+                : "Selecione arquivos .mp4 do seu dispositivo"}
             </p>
           </div>
+          
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".mp4"
+            multiple
+            onChange={handleFileInputChange}
+            className="hidden"
+            {...({ webkitdirectory: "", directory: "" } as any)}
+          />
+          
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            size="lg"
+            className="gap-2"
+            disabled={isLoading}
+          >
+            <Upload className="w-5 h-5" />
+            {uploadedFiles.length > 0 ? "Carregar Mais Arquivos" : "Selecionar Arquivos"}
+          </Button>
+
+          {fileCount > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {fileCount} {fileCount === 1 ? 'música carregada' : 'músicas carregadas'}
+            </p>
+          )}
+          
+          <p className="text-xs text-muted-foreground">
+            Compatível com TV e dispositivos móveis
+          </p>
         </div>
       </Card>
     );
