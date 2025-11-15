@@ -53,11 +53,11 @@ export const CatalogConverter = () => {
   };
 
   const handleProcessPDF = async () => {
-    toast.info("Processando PDF completo...");
+    toast.info("Processando PDF (primeiras 50 páginas)...");
 
     try {
-      // Carrega o conteúdo parseado do PDF
-      const response = await fetch('/catalogo-parsed.txt');
+      // Carrega o conteúdo parseado do PDF (50 páginas - limitação do parser)
+      const response = await fetch('/catalogo-parsed-completo.txt');
       const text = await response.text();
       
       const { catalog, processed } = processTextContent(text);
@@ -68,7 +68,8 @@ export const CatalogConverter = () => {
         processed
       });
 
-      toast.success(`${Object.keys(catalog).length} músicas processadas do PDF!`);
+      toast.success(`${Object.keys(catalog).length} músicas processadas (primeiras 50 páginas)!`);
+      toast.info("Nota: O parser de PDF tem limite de 50 páginas. Para processar todas as 253 páginas, use a opção de upload de arquivo texto.");
     } catch (error) {
       toast.error("Erro ao processar PDF");
       console.error(error);
@@ -133,11 +134,14 @@ export const CatalogConverter = () => {
               <div className="border-2 border-primary/20 bg-primary/5 rounded-lg p-6 text-center">
                 <FileText className="w-12 h-12 mx-auto mb-4 text-primary" />
                 <p className="mb-4 font-medium">
-                  Processar o PDF completo do catálogo
+                  Processar primeiras 50 páginas do PDF
                 </p>
                 <Button onClick={handleProcessPDF} size="lg">
-                  Processar PDF Completo
+                  Processar 50 Primeiras Páginas
                 </Button>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  (Limitação: parser de PDF processa até 50 páginas)
+                </p>
               </div>
 
               <div className="relative">
@@ -205,14 +209,21 @@ export const CatalogConverter = () => {
 
             <div className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
               <h3 className="font-semibold mb-2 text-blue-900 dark:text-blue-100">
-                Como usar:
+                Como processar todas as 253 páginas:
               </h3>
               <ol className="text-sm space-y-1 text-blue-800 dark:text-blue-200 list-decimal list-inside">
-                <li>Cole o conteúdo do PDF parseado em um arquivo .txt ou .md</li>
+                <li>Use um conversor de PDF para texto online (ex: pdf2txt.com)</li>
+                <li>Converta o PDF completo para arquivo .txt</li>
                 <li>O arquivo deve ter tabelas no formato: | CANTOR | COD | MUSICA | LETRA |</li>
-                <li>Faça upload do arquivo aqui</li>
-                <li>Baixe o JSON gerado</li>
+                <li>Faça upload do arquivo .txt aqui</li>
+                <li>Baixe o JSON completo gerado</li>
               </ol>
+              <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-800">
+                <p className="text-xs text-blue-700 dark:text-blue-300">
+                  ⚠️ A ferramenta de parse automático processa apenas 50 páginas do PDF por limitação técnica.
+                  Para obter todas as músicas, use a conversão manual.
+                </p>
+              </div>
             </div>
           </div>
         </Card>
