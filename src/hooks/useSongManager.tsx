@@ -90,12 +90,13 @@ export const useSongManager = ({
   const handleAddManualSong = async () => {
     if (!manualSongInput.trim()) return;
     
-    const searchTerm = manualSongInput.trim().toLowerCase();
+    const searchTerm = manualSongInput.trim();
+    const searchTermLower = searchTerm.toLowerCase();
     
     // First check mock songs (exact match)
     const foundMockSong = mockSongs.find(song => 
-      song.title.toLowerCase() === searchTerm ||
-      song.artist.toLowerCase() === searchTerm
+      song.title.toLowerCase() === searchTermLower ||
+      song.artist.toLowerCase() === searchTermLower
     );
     
     if (foundMockSong) {
@@ -106,8 +107,12 @@ export const useSongManager = ({
     
     // Then search in available file names (exact match without extension)
     const foundFileName = availableFileNames.find(name => {
-      const nameWithoutExt = name.replace(/\.[^/.]+$/, "").toLowerCase();
-      return nameWithoutExt === searchTerm || name.toLowerCase() === searchTerm;
+      const nameWithoutExt = name.replace(/\.[^/.]+$/, "");
+      // Exact match for both original case and lowercase
+      return nameWithoutExt === searchTerm || 
+             nameWithoutExt.toLowerCase() === searchTermLower ||
+             name === searchTerm || 
+             name.toLowerCase() === searchTermLower;
     });
     
     if (foundFileName) {
