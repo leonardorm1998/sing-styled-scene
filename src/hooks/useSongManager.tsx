@@ -90,12 +90,12 @@ export const useSongManager = ({
   const handleAddManualSong = async () => {
     if (!manualSongInput.trim()) return;
     
-    const searchTerm = manualSongInput.toLowerCase();
+    const searchTerm = manualSongInput.trim().toLowerCase();
     
-    // First check mock songs
+    // First check mock songs (exact match)
     const foundMockSong = mockSongs.find(song => 
-      song.title.toLowerCase().includes(searchTerm) ||
-      song.artist.toLowerCase().includes(searchTerm)
+      song.title.toLowerCase() === searchTerm ||
+      song.artist.toLowerCase() === searchTerm
     );
     
     if (foundMockSong) {
@@ -104,10 +104,11 @@ export const useSongManager = ({
       return;
     }
     
-    // Then search in available file names
-    const foundFileName = availableFileNames.find(name =>
-      name.toLowerCase().includes(searchTerm)
-    );
+    // Then search in available file names (exact match without extension)
+    const foundFileName = availableFileNames.find(name => {
+      const nameWithoutExt = name.replace(/\.[^/.]+$/, "").toLowerCase();
+      return nameWithoutExt === searchTerm || name.toLowerCase() === searchTerm;
+    });
     
     if (foundFileName) {
       toast({
