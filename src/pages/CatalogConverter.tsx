@@ -52,6 +52,29 @@ export const CatalogConverter = () => {
     return { catalog, processed };
   };
 
+  const handleProcessPDF = async () => {
+    toast.info("Processando PDF completo...");
+
+    try {
+      // Carrega o conteúdo parseado do PDF
+      const response = await fetch('/catalogo-parsed.txt');
+      const text = await response.text();
+      
+      const { catalog, processed } = processTextContent(text);
+
+      setJsonData(catalog);
+      setStats({
+        total: Object.keys(catalog).length,
+        processed
+      });
+
+      toast.success(`${Object.keys(catalog).length} músicas processadas do PDF!`);
+    } catch (error) {
+      toast.error("Erro ao processar PDF");
+      console.error(error);
+    }
+  };
+
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -106,23 +129,46 @@ export const CatalogConverter = () => {
               </p>
             </div>
 
-            <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
-              <FileText className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="mb-4 text-muted-foreground">
-                Faça upload do arquivo de texto com o catálogo (formato tabela markdown)
-              </p>
-              <input
-                type="file"
-                accept=".txt,.md"
-                onChange={handleFileUpload}
-                className="hidden"
-                id="file-upload"
-              />
-              <label htmlFor="file-upload">
-                <Button asChild>
-                  <span>Selecionar Arquivo</span>
+            <div className="space-y-4">
+              <div className="border-2 border-primary/20 bg-primary/5 rounded-lg p-6 text-center">
+                <FileText className="w-12 h-12 mx-auto mb-4 text-primary" />
+                <p className="mb-4 font-medium">
+                  Processar o PDF completo do catálogo
+                </p>
+                <Button onClick={handleProcessPDF} size="lg">
+                  Processar PDF Completo
                 </Button>
-              </label>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">
+                    ou
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
+                <FileText className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Faça upload de arquivo texto/markdown
+                </p>
+                <input
+                  type="file"
+                  accept=".txt,.md"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  id="file-upload"
+                />
+                <label htmlFor="file-upload">
+                  <Button asChild variant="outline">
+                    <span>Selecionar Arquivo</span>
+                  </Button>
+                </label>
+              </div>
             </div>
 
             {jsonData && (
