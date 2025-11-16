@@ -168,7 +168,7 @@ export const KaraokePlayer = ({
   return (
     <div className="fixed inset-0 z-50 bg-background flex">
       {/* Main Player Area */}
-      <div className="relative flex-1 flex flex-col">
+      <div className="relative flex-1 flex flex-col group">
         {/* Video Background (if available) */}
         {song.videoUrl && (
           <video
@@ -244,7 +244,7 @@ export const KaraokePlayer = ({
           )}
 
           {/* Controls */}
-          <div className="p-6 border-t border-border bg-card/50 backdrop-blur-sm absolute w-full bottom-0">
+          <div className="p-6 border-t border-border bg-card/50 backdrop-blur-sm absolute w-full bottom-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
             <div className="max-w-4xl mx-auto space-y-4">
               <Progress value={progress} className="h-2" />
 
