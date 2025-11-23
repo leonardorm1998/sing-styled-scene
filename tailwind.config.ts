@@ -79,10 +79,36 @@ export default {
             height: "0",
           },
         },
+        marquee: {
+          '0%': { transform: 'translateX(100%)' },
+          '100%': { transform: 'translateX(-100%)' },
+        },
+        marquee_v2: {
+          '100%': { transform: 'translateX(-100%)' },
+          '0%': { transform: 'translateX(100%)' },
+        },
+        marquee_v3: {
+          '-100%': { transform: 'translateX(100%)' },
+          '0%': { transform: 'translateX(-100%)' },
+        },
+        marquee_v4: {
+          '0%': { transform: 'translateX(-100%)' },
+          '-100%': { transform: 'translateX(100%)' },
+        },
+        marquee_v5: {
+          '0%': { transform: 'translateX(0%)' },
+          // Translate the first copy fully off-screen to the left
+          '100%': { transform: 'translateX(-100%)' },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        marquee: 'marquee 15s linear infinite',
+        marquee_v2: 'marquee_v2 15s linear infinite',
+        marquee_v3: 'marquee_v3 15s linear infinite',
+        marquee_v4: 'marquee_v4 15s linear infinite',
+        marquee_v5: 'marquee_v5 15s linear infinite',
       },
     },
   },

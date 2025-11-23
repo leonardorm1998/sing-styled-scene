@@ -9,6 +9,6 @@ export interface Song {
   artist: string;
   duration: number;
   coverUrl: string;
-  lyrics: LyricLine[];
+  code: string;
   videoUrl?: string;
 }

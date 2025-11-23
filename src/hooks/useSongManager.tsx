@@ -75,6 +75,7 @@ export const useSongManager = ({
   availableFileNames,
   mockSongs,
   onAddToQueue,
+  fileJsonHandle
 }: UseSongManagerProps) => {
   const [manualSongInput, setManualSongInput] = useState("");
   const { toast } = useToast();
@@ -108,15 +109,25 @@ export const useSongManager = ({
                   const coverUrl = canvas.toDataURL();
                   
                   const fileNameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
-                  
+                  let artist = "Arquivo Local"
+                  let title = fileNameWithoutExt
+                  let musicContent = fileJsonHandle?.data?.[fileNameWithoutExt]
+
+                  let musicData = musicContent ? musicContent.split(';') : []
+
+                  if (musicData?.length) {
+                    title = musicData[2]
+                    artist = musicData[1]
+                  }
+
                   resolve({
                     id: `folder-${Date.now()}`,
-                    title: fileNameWithoutExt,
-                    artist: "Arquivo Local",
+                    code: fileNameWithoutExt,
+                    title,
+                    artist,
                     duration,
                     coverUrl,
                     videoUrl,
-                    lyrics: [],
                   });
                 }
               };
@@ -137,38 +148,23 @@ export const useSongManager = ({
     if (!manualSongInput.trim()) return;
     
     const searchTerm = manualSongInput.trim();
-    const searchTermLower = searchTerm.toLowerCase();
-    
-    // First check mock songs (exact match)
-    const foundMockSong = mockSongs.find(song => 
-      song.title.toLowerCase() === searchTermLower ||
-      song.artist.toLowerCase() === searchTermLower
-    );
-    
-    if (foundMockSong) {
-      onAddToQueue(foundMockSong);
-      setManualSongInput("");
-      return;
-    }
-    
+
     // Then search in available file names (exact match without extension)
     const foundFileName = availableFileNames.find(name => {
       const nameWithoutExt = name.replace(/\.[^/.]+$/, "");
+
       // Exact match for both original case and lowercase
-      return nameWithoutExt === searchTerm || 
-             nameWithoutExt.toLowerCase() === searchTermLower ||
-             name === searchTerm || 
-             name.toLowerCase() === searchTermLower;
+      return nameWithoutExt === searchTerm;
     });
     
     if (foundFileName) {
-      toast({
-        title: "Carregando música...",
-        description: "Por favor, aguarde",
-      });
+      // toast({
+      //   title: "Carregando música...",
+      //   description: "Por favor, aguarde",
+      // });
       
       const song = await loadSongFromFile(foundFileName);
-      
+
       if (song) {
         onAddToQueue(song);
         setManualSongInput("");
@@ -211,10 +207,17 @@ export const useSongManager = ({
     }
   };
 
+  const onMusicChange = (evt) => {
+    const text = evt.target.value
+    const parsedText = text.replace(/[^\d]/g, '')
+    setManualSongInput(parsedText)
+  }
+
   return {
     manualSongInput,
     setManualSongInput,
     handleAddManualSong,
     handleAddSongFromUrl,
+    onMusicChange
   };
 };

@@ -32,13 +32,13 @@ declare global {
   }
 }
 
-interface FileUploadProps {
+interface MusicFolderUploadProps {
   onDirectorySelected: (dirHandle: FSFileSystemDirectoryHandle, fileNames: string[]) => void;
   fileCount?: number;
   onUrlAdded?: (url: string) => void;
 }
 
-export const FileUpload = ({ onDirectorySelected, fileCount = 0, onUrlAdded }: FileUploadProps) => {
+export const MusicFolderUpload = ({ onDirectorySelected, fileCount = 0, onUrlAdded }: MusicFolderUploadProps) => {
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
@@ -96,10 +96,10 @@ export const FileUpload = ({ onDirectorySelected, fileCount = 0, onUrlAdded }: F
       onDirectorySelected(dirHandle, fileNames);
       localStorage.setItem('musicDirectoryHandle', 'true');
       
-      toast({
-        title: "Pasta selecionada",
-        description: `${fileNames.length} ${fileNames.length === 1 ? "arquivo encontrado" : "arquivos encontrados"}`,
-      });
+      // toast({
+      //   title: "Pasta selecionada",
+      //   description: `${fileNames.length} ${fileNames.length === 1 ? "arquivo encontrado" : "arquivos encontrados"}`,
+      // });
     } catch (error) {
       console.error('Error listing files:', error);
       toast({
@@ -306,12 +306,6 @@ export const FileUpload = ({ onDirectorySelected, fileCount = 0, onUrlAdded }: F
             {fileCount} {fileCount === 1 ? 'música carregada' : 'músicas carregadas'}
           </p>
         )}
-        
-        <p className="text-xs text-muted-foreground">
-          {directoryHandle 
-            ? "O navegador lembrará desta pasta (com sua permissão)" 
-            : "Acesso persistente - selecione uma vez e use sempre"}
-        </p>
       </div>
     </Card>
   );

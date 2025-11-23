@@ -2,12 +2,9 @@ import { useState } from "react";
 import { Song } from "@/types/song";
 import { mockSongs } from "@/data/mockSongs";
 import { KaraokePlayer } from "@/components/KaraokePlayer";
-import { FileUpload } from "@/components/FileUpload";
-import { Input } from "@/components/ui/input";
-import { Mic2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { useSongManager } from "@/hooks/useSongManager";
+import { InitialKaraokeView } from "@/components/InitialKaraokeView";
 
 interface FSFileSystemDirectoryHandle {
   kind: 'directory';
@@ -18,22 +15,24 @@ interface FSFileSystemDirectoryHandle {
 const Index = () => {
   const [queue, setQueue] = useState<Song[]>([]);
   const [directoryHandle, setDirectoryHandle] = useState<FSFileSystemDirectoryHandle | null>(null);
+  const [fileJsonHandle, setFileJsonHandle] = useState({ name: null, data: null });
   const [availableFileNames, setAvailableFileNames] = useState<string[]>([]);
   const { toast } = useToast();
 
   const addToQueue = (song: Song) => {
     setQueue((prev) => [...prev, song]);
-    toast({
-      title: "Música adicionada à fila",
-      description: `${song.title} - ${song.artist}`,
-    });
+    // toast({
+    //   title: "Música adicionada à fila",
+    //   description: `${song.title} - ${song.artist}`,
+    // });
   };
 
-  const { manualSongInput, setManualSongInput, handleAddManualSong, handleAddSongFromUrl } = useSongManager({
+  const { manualSongInput, handleAddManualSong, handleAddSongFromUrl, onMusicChange } = useSongManager({
     directoryHandle,
     availableFileNames,
     mockSongs,
     onAddToQueue: addToQueue,
+    fileJsonHandle
   });
 
   const handleDirectorySelected = (dirHandle: FSFileSystemDirectoryHandle, fileNames: string[]) => {
@@ -42,7 +41,8 @@ const Index = () => {
   };
 
   const removeFromQueue = (index: number) => {
-    setQueue((prev) => prev.filter((_, i) => i !== index));
+    const value = index + 1
+    setQueue((prev) => prev.filter((_, i) => i !== value));
   };
 
   const playNext = () => {
@@ -68,56 +68,19 @@ const Index = () => {
           onAddToQueue={addToQueue}
           directoryHandle={directoryHandle}
           availableFileNames={availableFileNames}
+          fileJsonHandle={fileJsonHandle}
         />
       ) : (
-        <>
-          {/* Header */}
-          <header className="border-b border-border bg-card/30 backdrop-blur-sm sticky top-0 z-10">
-            <div className="container mx-auto px-4 py-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full gradient-karaoke flex items-center justify-center">
-                  <Mic2 className="w-6 h-6 text-white" />
-                </div>
-                <h1 className="font-display text-3xl font-bold gradient-karaoke-text">
-                  Karaoke Pro
-                </h1>
-              </div>
-            </div>
-          </header>
-
-          {/* Main Content */}
-          <main className="container mx-auto px-4 py-16">
-            <div className="max-w-2xl mx-auto">
-              <FileUpload 
-                onDirectorySelected={handleDirectorySelected} 
-                fileCount={availableFileNames.length}
-                onUrlAdded={handleAddSongFromUrl}
-              />
-            </div>
-          </main>
-
-          {/* Floating Add Button */}
-          <div className="fixed bottom-8 right-8 z-50">
-            <div className="bg-card border border-border rounded-lg shadow-lg p-4 flex items-center gap-2">
-              <Input
-                type="text"
-                placeholder="Adicionar música à fila..."
-                value={manualSongInput}
-                onChange={(e) => setManualSongInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAddManualSong()}
-                className="w-64"
-              />
-              <Button
-                size="icon"
-                onClick={handleAddManualSong}
-                disabled={!manualSongInput.trim()}
-                className="shrink-0"
-              >
-                <Plus className="w-5 h-5" />
-              </Button>
-            </div>
-          </div>
-        </>
+        <InitialKaraokeView
+          handleDirectorySelected={handleDirectorySelected}
+          availableFileNames={availableFileNames}
+          manualSongInput={manualSongInput}
+          handleAddSongFromUrl={handleAddSongFromUrl}
+          handleAddManualSong={handleAddManualSong}
+          setFileJsonHandle={setFileJsonHandle}
+          fileJsonHandle={fileJsonHandle}
+          onMusicChange={onMusicChange}
+        />
       )}
     </div>
   );
