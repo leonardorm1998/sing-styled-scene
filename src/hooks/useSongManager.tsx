@@ -22,6 +22,7 @@ interface UseSongManagerProps {
   availableFileNames: string[];
   mockSongs: Song[];
   onAddToQueue: (song: Song) => void;
+  fileJsonHandle?: { name: string | null; data: any };
 }
 
 const loadSongFromUrl = async (url: string): Promise<Song | null> => {
@@ -49,12 +50,12 @@ const loadSongFromUrl = async (url: string): Promise<Song | null> => {
             
             resolve({
               id: `url-${Date.now()}`,
+              code: fileName,
               title: fileName,
               artist: "Via URL",
               duration,
               coverUrl,
               videoUrl: url,
-              lyrics: [],
             });
           }
         };
@@ -156,7 +157,7 @@ export const useSongManager = ({
       // Exact match for both original case and lowercase
       return nameWithoutExt === searchTerm;
     });
-    
+
     if (foundFileName) {
       // toast({
       //   title: "Carregando música...",

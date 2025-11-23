@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { Song } from "@/types/song";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, X, SkipForward, ListMusic, RefreshCw } from "lucide-react";
+import { Play, Pause, X, SkipForward, ListMusic, RefreshCw, Star } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useSongManager } from "@/hooks/useSongManager";
 import { PlayQueue } from "./PlayQueue";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface FSFileSystemDirectoryHandle {
   kind: 'directory';
@@ -39,6 +40,8 @@ export const KaraokePlayer = ({
   const [isPlaying, setIsPlaying] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [showQueue, setShowQueue] = useState(true);
+  const [showScore, setShowScore] = useState(false);
+  const [score, setScore] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const queueCount = queue?.length
@@ -74,13 +77,22 @@ export const KaraokePlayer = ({
 
     const handleEnded = () => {
       setIsPlaying(false);
-      if (queue.length > 0) {
-        setTimeout(() => {
-          onNext();
-          setCurrentTime(0);
-          setIsPlaying(true);
-        }, 2000);
-      }
+      // Generate fictional score (70-100)
+      const randomScore = Math.floor(Math.random() * 31) + 70;
+      setScore(randomScore);
+      setShowScore(true);
+      
+      // Hide score and advance after 5 seconds
+      setTimeout(() => {
+        setShowScore(false);
+        if (queue.length > 0) {
+          setTimeout(() => {
+            onNext();
+            setCurrentTime(0);
+            setIsPlaying(true);
+          }, 500);
+        }
+      }, 5000);
     };
 
     videoRef.current.addEventListener("timeupdate", handleTimeUpdate);
@@ -103,16 +115,25 @@ export const KaraokePlayer = ({
     if (isPlaying) {
       interval = setInterval(() => {
         setCurrentTime((prev) => {
-          const newTime = prev + 0.1;
+            const newTime = prev + 0.1;
           if (newTime >= song.duration) {
             setIsPlaying(false);
-            if (queue.length > 0) {
-              setTimeout(() => {
-                onNext();
-                setCurrentTime(0);
-                setIsPlaying(true);
-              }, 1000);
-            }
+            // Generate fictional score (70-100)
+            const randomScore = Math.floor(Math.random() * 31) + 70;
+            setScore(randomScore);
+            setShowScore(true);
+            
+            // Hide score and advance after 5 seconds
+            setTimeout(() => {
+              setShowScore(false);
+              if (queue.length > 0) {
+                setTimeout(() => {
+                  onNext();
+                  setCurrentTime(0);
+                  setIsPlaying(true);
+                }, 500);
+              }
+            }, 5000);
             return song.duration;
           }
           return newTime;
@@ -276,6 +297,77 @@ export const KaraokePlayer = ({
           onMusicChange={onMusicChange}
         />
       )}
+
+      {/* Score Display */}
+      <AnimatePresence>
+        {showScore && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.5 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-background/95 backdrop-blur-lg"
+          >
+            <div className="text-center space-y-8 p-8">
+              <motion.div
+                initial={{ y: -50, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.2, duration: 0.5 }}
+              >
+                <h2 className="text-4xl md:text-6xl font-bold gradient-karaoke-text mb-4">
+                  Parabéns!
+                </h2>
+                <p className="text-xl text-muted-foreground">
+                  {song.title} - {song.artist}
+                </p>
+              </motion.div>
+
+              <motion.div
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: 0.4, duration: 0.7, type: "spring" }}
+                className="relative"
+              >
+                <div className="text-8xl md:text-9xl font-bold gradient-karaoke-text">
+                  {score}
+                </div>
+                <div className="flex items-center justify-center gap-2 mt-4">
+                  {[...Array(5)].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.6 + i * 0.1 }}
+                    >
+                      <Star
+                        className={`w-8 h-8 ${
+                          i < Math.floor(score / 20)
+                            ? "fill-primary text-primary"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.div>
+
+              <motion.div
+                initial={{ y: 50, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.8, duration: 0.5 }}
+              >
+                <p className="text-2xl font-semibold text-foreground">
+                  {score >= 90
+                    ? "🎉 Performance Incrível!"
+                    : score >= 80
+                    ? "🌟 Muito Bem!"
+                    : "👏 Bom trabalho!"}
+                </p>
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

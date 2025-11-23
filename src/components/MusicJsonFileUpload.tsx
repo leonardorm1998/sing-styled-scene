@@ -22,10 +22,10 @@ export const MusicJsonFileUpload = ({ setFileJsonHandle, fileJsonHandle }) => {
     const reader = new FileReader();
 
     reader.onload = (e) => {
-      const fileContent = e.target.result;
+      const fileContent = e.target?.result;
 
       try {
-        const data = JSON.parse(fileContent);
+        const data = JSON.parse(fileContent as string);
         setFileJsonHandle({  
           name: file.name, 
           data
