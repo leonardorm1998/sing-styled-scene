@@ -12,7 +12,8 @@ export const InitialKaraokeView = ({
     onMusicChange,
     handleAddManualSong,
     setFileJsonHandle,
-    fileJsonHandle
+    fileJsonHandle,
+    isLoadingMusic
 }) => {
     const musicContent = fileJsonHandle?.data?.[manualSongInput]?.split(";")
     const musicArtist = musicContent?.[1]
@@ -59,13 +60,14 @@ export const InitialKaraokeView = ({
                             placeholder="Código da musica ..."
                             value={manualSongInput}
                             onChange={onMusicChange}
-                            onKeyDown={(e) => e.key === "Enter" && handleAddManualSong()}
+                            onKeyDown={(e) => manualSongInput.trim() && !isLoadingMusic && e.key === "Enter" && handleAddManualSong()}
                             className="w-64 mr-3"
+                            disabled={isLoadingMusic}
                         />
                         <Button
                             size="icon"
                             onClick={handleAddManualSong}
-                            disabled={!manualSongInput.trim()}
+                            disabled={!manualSongInput.trim() || isLoadingMusic}
                             className="shrink-0"
                         >
                             <Plus className="w-5 h-5" />

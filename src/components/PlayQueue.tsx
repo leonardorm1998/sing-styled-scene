@@ -10,7 +10,8 @@ export const PlayQueue = ({
     onRemoveFromQueue,
     manualSongInput,
     handleAddManualSong,
-    onMusicChange
+    onMusicChange,
+    isLoadingMusic
 }) => {
     return (
         <div className="w-80 border-l border-border bg-card backdrop-blur-sm flex flex-col z-20">
@@ -29,11 +30,12 @@ export const PlayQueue = ({
                         placeholder="Código da musica ..."
                         value={manualSongInput}
                         onChange={onMusicChange}
-                        onKeyDown={(e) => e.key === "Enter" && handleAddManualSong()}
+                        onKeyDown={(e) => manualSongInput.trim() && !isLoadingMusic && e.key === "Enter" && handleAddManualSong()}
                         className="flex-1"
                         ref={inputRef}
+                        disabled={isLoadingMusic}
                     />
-                    <Button variant="outline" size="icon" onClick={handleAddManualSong} className="hover:bg-muted">
+                    <Button variant="outline" size="icon" onClick={handleAddManualSong} className="hover:bg-muted" disabled={!manualSongInput.trim() || isLoadingMusic}>
                         <Plus className="w-4 h-4" />
                     </Button>
                 </div>

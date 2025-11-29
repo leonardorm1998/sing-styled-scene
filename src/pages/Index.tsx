@@ -27,7 +27,7 @@ const Index = () => {
     // });
   };
 
-  const { manualSongInput, handleAddManualSong, handleAddSongFromUrl, onMusicChange } = useSongManager({
+  const { manualSongInput, handleAddManualSong, handleAddSongFromUrl, onMusicChange, isLoadingMusic } = useSongManager({
     directoryHandle,
     availableFileNames,
     mockSongs,
@@ -80,6 +80,7 @@ const Index = () => {
           setFileJsonHandle={setFileJsonHandle}
           fileJsonHandle={fileJsonHandle}
           onMusicChange={onMusicChange}
+          isLoadingMusic={isLoadingMusic}
         />
       )}
     </div>

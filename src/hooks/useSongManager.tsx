@@ -78,6 +78,7 @@ export const useSongManager = ({
   onAddToQueue,
   fileJsonHandle
 }: UseSongManagerProps) => {
+  const [isLoadingMusic, setIsLoadingMusic] = useState(false);
   const [manualSongInput, setManualSongInput] = useState("");
   const { toast } = useToast();
 
@@ -146,6 +147,7 @@ export const useSongManager = ({
   };
 
   const handleAddManualSong = async () => {
+    setIsLoadingMusic(true)
     if (!manualSongInput.trim()) return;
     
     const searchTerm = manualSongInput.trim();
@@ -183,6 +185,7 @@ export const useSongManager = ({
         variant: "destructive",
       });
     }
+    setIsLoadingMusic(false)
   };
 
   const handleAddSongFromUrl = async (url: string) => {
@@ -219,6 +222,7 @@ export const useSongManager = ({
     setManualSongInput,
     handleAddManualSong,
     handleAddSongFromUrl,
-    onMusicChange
+    onMusicChange,
+    isLoadingMusic
   };
 };

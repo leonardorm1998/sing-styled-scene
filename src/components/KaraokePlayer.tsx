@@ -47,7 +47,7 @@ export const KaraokePlayer = ({
 
   const queueCount = queue?.length
 
-  const { manualSongInput, setManualSongInput, handleAddManualSong, onMusicChange } = useSongManager({
+  const { manualSongInput, handleAddManualSong, onMusicChange, isLoadingMusic } = useSongManager({
     directoryHandle,
     availableFileNames,
     mockSongs: availableSongs,
@@ -303,6 +303,7 @@ export const KaraokePlayer = ({
           manualSongInput={manualSongInput}
           handleAddManualSong={handleAddManualSong}
           onMusicChange={onMusicChange}
+          isLoadingMusic={isLoadingMusic}
         />
       )}
 
