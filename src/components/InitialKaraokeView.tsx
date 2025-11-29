@@ -55,6 +55,7 @@ export const InitialKaraokeView = ({
                     <div className="flex">
                         <Input
                             type="text"
+                            id="field-karaoke-view"
                             placeholder="Código da musica ..."
                             value={manualSongInput}
                             onChange={onMusicChange}

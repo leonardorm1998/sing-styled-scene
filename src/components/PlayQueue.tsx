@@ -3,6 +3,7 @@ import { Trash2, ListMusic, Plus } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
 import { Input } from "./ui/input";
+import { inputRef } from "@/refs/field-karaoke-queue";
 
 export const PlayQueue = ({
     queue,
@@ -24,11 +25,13 @@ export const PlayQueue = ({
                 <div className="flex gap-2">
                     <Input
                         type="text"
+                        id="field-karaoke-queue"
                         placeholder="Código da musica ..."
                         value={manualSongInput}
                         onChange={onMusicChange}
                         onKeyDown={(e) => e.key === "Enter" && handleAddManualSong()}
                         className="flex-1"
+                        ref={inputRef}
                     />
                     <Button variant="outline" size="icon" onClick={handleAddManualSong} className="hover:bg-muted">
                         <Plus className="w-4 h-4" />

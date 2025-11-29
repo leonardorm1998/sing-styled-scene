@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { useSongManager } from "@/hooks/useSongManager";
 import { PlayQueue } from "./PlayQueue";
 import { motion, AnimatePresence } from "framer-motion";
+import { inputRef } from "@/refs/field-karaoke-queue";
 
 interface FSFileSystemDirectoryHandle {
   kind: 'directory';
@@ -81,15 +82,14 @@ export const KaraokePlayer = ({
       const randomScore = Math.floor(Math.random() * 31) + 70;
       setScore(randomScore);
       setShowScore(true);
-      
+
       // Hide score and advance after 5 seconds
       setTimeout(() => {
+        const scoreContainer = document.getElementById("score-container")
         setShowScore(false);
-        if (queue.length > 0) {
+        if (queue.length > 0 && scoreContainer) {
           setTimeout(() => {
-            onNext();
-            setCurrentTime(0);
-            setIsPlaying(true);
+            skipToNext()
           }, 500);
         }
       }, 5000);
@@ -158,29 +158,37 @@ export const KaraokePlayer = ({
 
   const skipToNext = () => {
     if (queue.length > 0) {
+      setShowScore(false);
       onNext();
       setCurrentTime(0);
       setIsPlaying(true);
     }
   };
 
-  const toggleShowQueue = () => {
-    setShowQueue(current => !current)
+  const toggleShowQueue = (value?) => {
+    return setShowQueue(current => value || !current)
   }
 
-  const onPressSpaceBar = (event) => {
+  const focusMusicField = async () => {
+    await toggleShowQueue(true)
+    inputRef.current && inputRef.current?.focus?.()
+  }
+
+  const onPressKeyboard = (event) => {
     const isSpaceBar = event.key === ' '
     const isArrowRight = event.key === 'ArrowRight'
-    const isLeter_M = event.key === 'm'
+    const isLetter_M = event.key === 'm'
+    const isLetter_K = event.key === 'k'
     if (isSpaceBar) return togglePlayPause()
     if (isArrowRight) return skipToNext()
-    if (isLeter_M) return toggleShowQueue()
+    if (isLetter_M) return toggleShowQueue()
+    if (isLetter_K) return focusMusicField()
   };
 
   useEffect(() => {
-    window.addEventListener('keydown', onPressSpaceBar);
+    window.addEventListener('keydown', onPressKeyboard);
     return () => {
-      window.removeEventListener('keydown', onPressSpaceBar);
+      window.removeEventListener('keydown', onPressKeyboard);
     };
   }, [queueCount]);
 
@@ -213,7 +221,7 @@ export const KaraokePlayer = ({
               <Button
                 variant="outline"
                 size="icon"
-                onClick={toggleShowQueue}
+                onClick={() => toggleShowQueue()}
                 className="hover:bg-muted relative"
               >
                 <ListMusic className="w-5 h-5" />
@@ -307,6 +315,7 @@ export const KaraokePlayer = ({
             exit={{ opacity: 0, scale: 0.5 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
             className="fixed inset-0 z-[60] flex items-center justify-center bg-background/95 backdrop-blur-lg"
+            id="score-container"
           >
             <div className="text-center space-y-8 p-8">
               <motion.div
